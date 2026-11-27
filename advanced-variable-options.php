@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Advanced Variable Options
  * Description: Attribute image galleries, image swatches, and size availability controls for WooCommerce variable products.
- * Version: 0.4.0
+ * Version: 0.4.3b1
  * Author: Jv Secate
  * Requires Plugins: woocommerce
  * Text Domain: advanced-variable-options
@@ -26,7 +26,7 @@ add_action('plugins_loaded', function () {
 class AVO_Advanced_Variable_Options {
     const META_KEY = '_avo_attribute_galleries';
     const DEFAULTS_META_KEY = '_avo_default_attribute_options';
-    const VERSION = '0.4.2';
+    const VERSION = '0.4.3b1';
 
     public function __construct() {
         add_action('add_meta_boxes_product', [$this, 'add_product_metabox']);
@@ -251,9 +251,29 @@ class AVO_Advanced_Variable_Options {
         wp_localize_script(
             'avo-frontend',
             'avoFrontend',
-            ['closeLabel' => __('Close', 'advanced-variable-options')]
+            [
+                'closeLabel' => __('Close', 'advanced-variable-options'),
+                'selectors'  => avo_get_frontend_selectors(),
+            ]
         );
     }
+}
+
+/**
+ * CSS selectors the frontend script uses to find theme markup.
+ * Themes with different markup can change them with the avo_frontend_selectors filter.
+ */
+function avo_get_frontend_selectors() {
+    $defaults = [
+        'card'       => '.product-card, li.product',
+        'cardImage'  => '.product-media img, img.attachment-woocommerce_thumbnail, img.wp-post-image',
+        'detail'     => '.product-detail-wrap, div.product',
+        'gallery'    => '.product-gallery, .woocommerce-product-gallery',
+        'mainImage'  => '.woocommerce-product-gallery__image img, .wp-post-image, .product-media img',
+    ];
+    $selectors = apply_filters('avo_frontend_selectors', $defaults);
+    $selectors = is_array($selectors) ? array_merge($defaults, $selectors) : $defaults;
+    return array_map('strval', $selectors);
 }
 
 function avo_validate_gallery_image_ids($image_ids) {
@@ -271,6 +291,23 @@ function avo_validate_gallery_image_ids($image_ids) {
 function avo_sync_product_primary_image($product, $galleries) {
     if (!$product instanceof WC_Product || empty($galleries)) {
         return;
+    }
+
+    // Prefer the storefront default option of the visual attribute, then its first option.
+    $visual_key = avo_clean_attribute_key(avo_detect_visual_attribute_key($product));
+    if ($visual_key && !empty($galleries[$visual_key]) && is_array($galleries[$visual_key])) {
+        $default_value = avo_get_default_attribute_value($product->get_id(), $visual_key);
+        $candidates = $galleries[$visual_key];
+        if ($default_value && !empty($candidates[$default_value])) {
+            $candidates = [$default_value => $candidates[$default_value]] + $candidates;
+        }
+        foreach ($candidates as $image_ids) {
+            $image_id = absint(((array) $image_ids)[0] ?? 0);
+            if ($image_id) {
+                $product->set_image_id($image_id);
+                return;
+            }
+        }
     }
 
     foreach ($galleries as $attribute_galleries) {
@@ -586,6 +623,12 @@ function avo_get_all_variation_data($product) {
     if (!$product instanceof WC_Product || !$product->is_type('variable')) {
         return [];
     }
+    // Swatches and size buttons both read this on the same request; avoid loading every variation twice.
+    static $cache = [];
+    $cache_key = $product->get_id();
+    if (!is_admin() && isset($cache[$cache_key])) {
+        return $cache[$cache_key];
+    }
     $data = [];
     foreach ($product->get_children() as $variation_id) {
         $variation_product = wc_get_product($variation_id);
@@ -606,6 +649,9 @@ function avo_get_all_variation_data($product) {
             'image_id'     => $image_id ? absint($image_id) : 0,
             'is_in_stock'  => $variation_product->is_in_stock(),
         ];
+    }
+    if (!is_admin()) {
+        $cache[$cache_key] = $data;
     }
     return $data;
 }
@@ -930,9 +976,22 @@ function avo_render_product_size_availability($product) {
     if (empty($all_sizes)) {
         return;
     }
-    natcasesort($all_sizes);
+    // Keep the attribute's own option order (P, M, G...) and only sort values the product does not list.
+    $ordered_sizes = [];
+    foreach (avo_get_variation_attribute_options($product, $size_key) as $value) {
+        if (isset($all_sizes[$value])) {
+            $ordered_sizes[$value] = $all_sizes[$value];
+        }
+    }
+    $remaining_sizes = array_diff_key($all_sizes, $ordered_sizes);
+    natcasesort($remaining_sizes);
+    $all_sizes = $ordered_sizes + $remaining_sizes;
+    $size_label = wc_attribute_label($size_key, $product);
+    if ($size_label === '' || $size_label === $size_key) {
+        $size_label = __('Size', 'advanced-variable-options');
+    }
     echo '<div class="avo-size-options" data-avo-size-options data-avo-size-attribute="' . esc_attr($size_attr) . '" data-avo-size-map="' . esc_attr(wp_json_encode($size_map)) . '">';
-    echo '<h3 class="avo-option-label">' . esc_html__('Size', 'advanced-variable-options') . '</h3>';
+    echo '<h3 class="avo-option-label">' . esc_html($size_label) . '</h3>';
     echo '<div class="avo-size-list">';
     foreach ($all_sizes as $value => $label) {
         $available = !empty($size_map['all'][$value]);

@@ -48,7 +48,7 @@ A WordPress plugin for WooCommerce variable products that adds attribute image g
 6. Choose one or more images from the Media Library
 7. Save or update the product
 
-The first image assigned to an option is used as its swatch and variation image. The first image in the first populated gallery is also synchronized to the product featured image.
+The first image assigned to an option is used as its swatch and variation image. The product featured image is synchronized to the first image of the default option of the visual attribute (or its first option with images).
 
 ---
 
@@ -119,6 +119,18 @@ add_filter('avo_size_attribute_needles', function ($needles) {
     return $needles;
 });
 ```
+
+The frontend script finds theme markup through CSS selectors. Defaults cover common WooCommerce markup; change them if your theme uses other classes:
+
+```php
+add_filter('avo_frontend_selectors', function ($selectors) {
+    $selectors['card'] = '.my-product-card';
+    $selectors['cardImage'] = '.my-product-card__image img';
+    return $selectors;
+});
+```
+
+Keys: `card`, `cardImage`, `detail`, `gallery`, `mainImage`.
 
 ---
 

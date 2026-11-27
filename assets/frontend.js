@@ -1,4 +1,12 @@
 (() => {
+  const selectors = Object.assign({
+    card: '.product-card, li.product',
+    cardImage: '.product-media img, img.attachment-woocommerce_thumbnail, img.wp-post-image',
+    detail: '.product-detail-wrap, div.product',
+    gallery: '.product-gallery, .woocommerce-product-gallery',
+    mainImage: '.woocommerce-product-gallery__image img, .wp-post-image, .product-media img',
+  }, window.avoFrontend?.selectors || {});
+
   const slugify = (value) => String(value || '')
     .trim()
     .toLowerCase()
@@ -18,9 +26,9 @@
     key && key.startsWith('attribute_') ? key : `attribute_${String(key || '').replace(/^attribute_/, '')}`
   );
 
-  const setMainImage = (scope, imageUrl, fullUrl = '') => {
+  const setMainImage = (scope, imageUrl, fullUrl = '', imageSelector = selectors.mainImage) => {
     if (!imageUrl || !scope) return;
-    const img = scope.querySelector('.woocommerce-product-gallery__image img, .wp-post-image, .product-media img');
+    const img = scope.querySelector(imageSelector);
     if (!img) return;
     if (!img.dataset.avoOriginalSrc) img.dataset.avoOriginalSrc = img.currentSrc || img.src;
     img.src = imageUrl;
@@ -32,7 +40,7 @@
 
   const setCardDefaultImage = (card, swatch) => {
     const imageUrl = swatch?.getAttribute('data-avo-swatch-image') || '';
-    const img = card?.querySelector('.product-media img');
+    const img = card?.querySelector(selectors.cardImage);
     if (!imageUrl || !img) return;
     img.src = imageUrl;
     img.srcset = '';
@@ -151,7 +159,7 @@
   };
 
   const updateGalleryThumbs = (detailWrap, visualValue = '') => {
-    const gallery = detailWrap?.querySelector('.product-gallery');
+    const gallery = detailWrap?.querySelector(selectors.gallery) || detailWrap;
     if (!gallery) return;
     const target = slugify(visualValue);
     const thumbs = Array.from(gallery.querySelectorAll('[data-avo-gallery-image]'));
@@ -182,13 +190,25 @@
       map = {};
     }
     const visualMap = map[slugify(visualValue)] || map[visualValue] || map.all || {};
+    const form = detailWrap.querySelector('form.variations_form');
+    const sizeName = normalizeAttributeKey(block.getAttribute('data-avo-size-attribute') || '');
+    const sizeSelect = form?.querySelector(`select[name="${escapeName(sizeName)}"]`);
+    const currentSize = sizeSelect ? slugify(sizeSelect.value) : '';
+    let keepCurrent = false;
     block.querySelectorAll('[data-avo-size-value]').forEach((button) => {
       const value = button.getAttribute('data-avo-size-value') || '';
       const available = Boolean(visualMap[value] || visualMap[slugify(value)]);
+      const isCurrent = Boolean(currentSize) && available && slugify(value) === currentSize;
       button.classList.toggle('is-unavailable', !available);
-      button.classList.remove('is-selected');
+      button.classList.toggle('is-selected', isCurrent);
       button.setAttribute('aria-disabled', available ? 'false' : 'true');
+      keepCurrent = keepCurrent || isCurrent;
     });
+    // A size hidden from the buttons must not stay selected in the form, or it is added to the cart silently.
+    if (sizeSelect && sizeSelect.value && !keepCurrent) {
+      sizeSelect.value = '';
+      sizeSelect.dispatchEvent(new Event('change', { bubbles: true }));
+    }
   };
 
   const syncSelectionFromForm = (detailWrap) => {
@@ -212,8 +232,9 @@
         return false;
       }
 
-      const swatchAttributes = attrsFrom(swatch);
-      return Object.entries(urlAttributes).every(([key, value]) => slugify(swatchAttributes[key] || '') === value);
+      const visualKey = normalizeAttributeKey(swatch.getAttribute('data-avo-visual-attribute') || '');
+      const urlValue = urlAttributes[visualKey];
+      return Boolean(urlValue) && slugify(swatch.getAttribute('data-avo-visual-value') || '') === urlValue;
     }) || detailWrap.querySelector('.avo-product-swatches--detail .avo-product-swatch.is-selected')
       || detailWrap.querySelector('.avo-product-swatches--detail .avo-product-swatch[data-avo-default-option="true"]')
       || detailWrap.querySelector('.avo-product-swatches--detail .avo-product-swatch');
@@ -242,22 +263,24 @@
 
   document.addEventListener('mouseover', (event) => {
     const swatch = event.target.closest('[data-avo-swatch-image]');
-    const card = swatch?.closest('.product-card');
+    const card = swatch?.closest(selectors.card);
     if (!swatch || !card || swatch.getAttribute('aria-disabled') === 'true') return;
-    setMainImage(card, swatch.getAttribute('data-avo-swatch-image'));
+    setMainImage(card, swatch.getAttribute('data-avo-swatch-image'), '', selectors.cardImage);
   });
 
   document.addEventListener('mouseout', (event) => {
     const swatch = event.target.closest('[data-avo-swatch-image]');
-    const card = swatch?.closest('.product-card');
-    const img = card?.querySelector('.product-media img');
+    const card = swatch?.closest(selectors.card);
+    const img = card?.querySelector(selectors.cardImage);
     if (img?.dataset.avoOriginalSrc) img.src = img.dataset.avoOriginalSrc;
   });
 
   document.addEventListener('click', (event) => {
     const swatch = event.target.closest('[data-avo-swatch-image]');
     if (!swatch || swatch.getAttribute('aria-disabled') === 'true') return;
-    const detailWrap = swatch.closest('.product-detail-wrap');
+    // Card swatches (related products, upsells) are links and must not drive the main product form.
+    if (!swatch.closest('.avo-product-swatches--detail')) return;
+    const detailWrap = swatch.closest(selectors.detail);
     if (!detailWrap) return;
     event.preventDefault();
     detailWrap.querySelectorAll('.avo-product-swatch').forEach((el) => {
@@ -279,7 +302,7 @@
     if (!button) return;
     event.preventDefault();
     if (button.classList.contains('is-unavailable') || button.getAttribute('aria-disabled') === 'true') return;
-    const detailWrap = button.closest('.product-detail-wrap');
+    const detailWrap = button.closest(selectors.detail);
     const block = button.closest('[data-avo-size-options]');
     const form = detailWrap?.querySelector('form.variations_form');
     if (!block || !form) return;
@@ -317,7 +340,7 @@
   document.addEventListener('mouseover', (event) => {
     const thumb = event.target.closest('[data-avo-gallery-image]');
     if (!thumb || thumb.hidden) return;
-    const gallery = thumb.closest('.product-gallery');
+    const gallery = thumb.closest(selectors.gallery) || thumb.closest(selectors.detail);
     gallery?.querySelectorAll('.avo-gallery-thumb').forEach((el) => el.classList.remove('is-selected'));
     thumb.classList.add('is-selected');
     setMainImage(gallery, thumb.getAttribute('data-avo-gallery-image'), thumb.getAttribute('data-avo-gallery-full'));
@@ -378,7 +401,7 @@
   });
 
   document.addEventListener('DOMContentLoaded', () => {
-    document.querySelectorAll('.product-card').forEach((card) => {
+    document.querySelectorAll(selectors.card).forEach((card) => {
       const selected = card.querySelector('.avo-product-swatches--card .avo-product-swatch.is-selected')
         || card.querySelector('.avo-product-swatches--card .avo-product-swatch[data-avo-default-option="true"]')
         || card.querySelector('.avo-product-swatches--card .avo-product-swatch');
@@ -387,7 +410,8 @@
       }
     });
 
-    const detailWrap = document.querySelector('.product-detail-wrap');
+    const detailWrap = document.querySelector('.avo-product-swatches--detail')?.closest(selectors.detail)
+      || document.querySelector(selectors.detail);
     const form = detailWrap?.querySelector('form.variations_form');
     if (!detailWrap || !form) return;
     form.querySelectorAll('.variations select').forEach((select) => select.closest('tr, .value')?.classList.add('avo-hidden-variation-row'));
