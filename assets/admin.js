@@ -19,7 +19,12 @@ jQuery(function ($) {
   const previewItem = (attachment) => {
     const thumb = attachment.sizes && attachment.sizes.thumbnail ? attachment.sizes.thumbnail.url : attachment.url;
     const item = $('<span />', { class: 'avo-gallery-preview__item' }).attr('data-attachment-id', attachment.id);
-    $('<img />').attr('src', thumb).attr('alt', '').appendTo(item);
+    if (attachment.type === 'video') {
+      $('<video />').attr({ src: attachment.url + '#t=0.1', preload: 'metadata', playsinline: '' }).prop('muted', true).appendTo(item);
+      $('<span />', { class: 'avo-gallery-preview__video-badge', text: '\u25B6', 'aria-hidden': 'true' }).appendTo(item);
+    } else {
+      $('<img />').attr('src', thumb).attr('alt', '').appendTo(item);
+    }
     $('<button />', {
       type: 'button',
       class: 'avo-gallery-preview__remove',
@@ -53,12 +58,14 @@ jQuery(function ($) {
       title: window.avoAdmin?.frameTitle || 'Select attribute gallery images',
       button: { text: window.avoAdmin?.frameButton || 'Use selected images' },
       multiple: true,
+      library: { type: ['image', 'video'] },
     });
 
     frame.on('select', function () {
       const attachments = frame.state().get('selection').toJSON();
       const existingIds = new Set(preview.children('.avo-gallery-preview__item').map((_index, item) => String($(item).data('attachment-id'))).get());
       attachments.forEach(function (attachment) {
+        if (attachment.type === 'video' && !/^video\/(mp4|webm)$/.test(attachment.mime || '')) return;
         if (existingIds.has(String(attachment.id))) return;
         previewItem(attachment).appendTo(preview);
         existingIds.add(String(attachment.id));

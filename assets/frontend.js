@@ -26,8 +26,49 @@
     key && key.startsWith('attribute_') ? key : `attribute_${String(key || '').replace(/^attribute_/, '')}`
   );
 
+  // Videos from an attribute gallery play in place of the main image.
+  const clearMainVideo = (scope) => {
+    scope?.querySelectorAll('.avo-main-video').forEach((video) => {
+      video.pause();
+      video.remove();
+    });
+    scope?.querySelectorAll('.avo-main-media-hidden').forEach((el) => el.classList.remove('avo-main-media-hidden'));
+  };
+
+  const setMainVideo = (scope, videoUrl) => {
+    if (!videoUrl || !scope) return;
+    const img = scope.querySelector(selectors.mainImage);
+    const holder = img?.closest('.woocommerce-product-gallery__image') || img?.parentElement;
+    if (!holder) return;
+    let video = holder.querySelector('.avo-main-video');
+    if (!video) {
+      Array.from(holder.children).forEach((child) => child.classList.add('avo-main-media-hidden'));
+      video = document.createElement('video');
+      video.className = 'avo-main-video';
+      video.muted = true;
+      video.loop = true;
+      video.playsInline = true;
+      video.controls = true;
+      holder.appendChild(video);
+    }
+    if (video.getAttribute('src') !== videoUrl) {
+      video.src = videoUrl;
+    }
+    const played = video.play();
+    if (played && typeof played.catch === 'function') played.catch(() => {});
+  };
+
+  const setMainMedia = (scope, url, fullUrl, type) => {
+    if (type === 'video') {
+      setMainVideo(scope, url);
+    } else {
+      setMainImage(scope, url, fullUrl);
+    }
+  };
+
   const setMainImage = (scope, imageUrl, fullUrl = '', imageSelector = selectors.mainImage) => {
     if (!imageUrl || !scope) return;
+    if (imageSelector === selectors.mainImage) clearMainVideo(scope);
     const img = scope.querySelector(imageSelector);
     if (!img) return;
     if (!img.dataset.avoOriginalSrc) img.dataset.avoOriginalSrc = img.currentSrc || img.src;
@@ -333,7 +374,8 @@
     event.preventDefault();
     openGalleryLightbox(
       thumb.getAttribute('data-avo-gallery-full') || thumb.getAttribute('data-avo-gallery-image'),
-      thumb.querySelector('img')?.alt || ''
+      thumb.querySelector('img')?.alt || '',
+      thumb.getAttribute('data-avo-gallery-type') || 'image'
     );
   });
 
@@ -343,11 +385,12 @@
     const gallery = thumb.closest(selectors.gallery) || thumb.closest(selectors.detail);
     gallery?.querySelectorAll('.avo-gallery-thumb').forEach((el) => el.classList.remove('is-selected'));
     thumb.classList.add('is-selected');
-    setMainImage(gallery, thumb.getAttribute('data-avo-gallery-image'), thumb.getAttribute('data-avo-gallery-full'));
+    setMainMedia(gallery, thumb.getAttribute('data-avo-gallery-image'), thumb.getAttribute('data-avo-gallery-full'), thumb.getAttribute('data-avo-gallery-type'));
   });
 
   let galleryLightbox;
   let galleryLightboxImage;
+  let galleryLightboxVideo;
   let galleryLightboxClose;
 
   const closeGalleryLightbox = () => {
@@ -355,6 +398,9 @@
     galleryLightbox.classList.remove('is-open');
     galleryLightbox.setAttribute('aria-hidden', 'true');
     galleryLightboxImage.removeAttribute('src');
+    galleryLightboxVideo.pause();
+    galleryLightboxVideo.removeAttribute('src');
+    galleryLightboxVideo.load();
     document.body.style.overflow = galleryLightbox.dataset.previousBodyOverflow || '';
   };
 
@@ -366,10 +412,11 @@
     galleryLightbox.setAttribute('role', 'dialog');
     galleryLightbox.setAttribute('aria-modal', 'true');
     galleryLightbox.setAttribute('aria-hidden', 'true');
-    galleryLightbox.innerHTML = '<div class="avo-gallery-lightbox__backdrop" aria-hidden="true"></div><div class="avo-gallery-lightbox__stage"><button class="avo-gallery-lightbox__close" type="button">&times;</button><img alt=""></div>';
+    galleryLightbox.innerHTML = '<div class="avo-gallery-lightbox__backdrop" aria-hidden="true"></div><div class="avo-gallery-lightbox__stage"><button class="avo-gallery-lightbox__close" type="button">&times;</button><img alt=""><video controls playsinline loop hidden></video></div>';
     document.body.appendChild(galleryLightbox);
 
     galleryLightboxImage = galleryLightbox.querySelector('img');
+    galleryLightboxVideo = galleryLightbox.querySelector('video');
     galleryLightboxClose = galleryLightbox.querySelector('.avo-gallery-lightbox__close');
     galleryLightboxClose.setAttribute('aria-label', window.avoFrontend?.closeLabel || 'Close');
 
@@ -382,11 +429,20 @@
     return galleryLightbox;
   };
 
-  const openGalleryLightbox = (imageUrl, imageAlt = '') => {
+  const openGalleryLightbox = (imageUrl, imageAlt = '', type = 'image') => {
     if (!imageUrl) return;
     const lightbox = ensureGalleryLightbox();
-    galleryLightboxImage.src = imageUrl;
-    galleryLightboxImage.alt = imageAlt;
+    const isVideo = type === 'video';
+    galleryLightboxImage.hidden = isVideo;
+    galleryLightboxVideo.hidden = !isVideo;
+    if (isVideo) {
+      galleryLightboxVideo.src = imageUrl;
+      const played = galleryLightboxVideo.play();
+      if (played && typeof played.catch === 'function') played.catch(() => {});
+    } else {
+      galleryLightboxImage.src = imageUrl;
+      galleryLightboxImage.alt = imageAlt;
+    }
     lightbox.dataset.previousBodyOverflow = document.body.style.overflow || '';
     document.body.style.overflow = 'hidden';
     lightbox.classList.add('is-open');

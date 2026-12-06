@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: Advanced Variable Options
- * Description: Attribute image galleries, image swatches, and size availability controls for WooCommerce variable products.
- * Version: 0.4.3b1
+ * Description: Attribute image and video galleries, image swatches, and size availability controls for WooCommerce variable products.
+ * Version: 0.4.4
  * Author: Jv Secate
  * Requires Plugins: woocommerce
  * Text Domain: advanced-variable-options
@@ -26,7 +26,7 @@ add_action('plugins_loaded', function () {
 class AVO_Advanced_Variable_Options {
     const META_KEY = '_avo_attribute_galleries';
     const DEFAULTS_META_KEY = '_avo_default_attribute_options';
-    const VERSION = '0.4.3b1';
+    const VERSION = '0.4.4';
 
     public function __construct() {
         add_action('add_meta_boxes_product', [$this, 'add_product_metabox']);
@@ -144,15 +144,20 @@ class AVO_Advanced_Variable_Options {
                                 <?php endif; ?>
                                 <input type="hidden" class="avo-gallery-ids" name="avo_attribute_galleries[<?php echo esc_attr($attribute_key); ?>][<?php echo esc_attr($option_slug); ?>]" value="<?php echo esc_attr($image_ids_string); ?>" />
                                 <div class="avo-gallery-actions">
-                                    <button type="button" class="button button-primary avo-select-gallery"><?php esc_html_e('Add images', 'advanced-variable-options'); ?></button>
+                                    <button type="button" class="button button-primary avo-select-gallery"><?php esc_html_e('Add images or videos', 'advanced-variable-options'); ?></button>
                                     <button type="button" class="button avo-clear-gallery"><?php esc_html_e('Clear', 'advanced-variable-options'); ?></button>
                                 </div>
-                                <p class="description"><?php esc_html_e('Image 1 is the primary image. Drag images to change their order.', 'advanced-variable-options'); ?></p>
+                                <p class="description"><?php esc_html_e('Item 1 is the primary item. MP4 and WebM videos are supported. Drag items to change their order.', 'advanced-variable-options'); ?></p>
                                 <div class="avo-gallery-preview">
                                     <?php foreach ($image_ids as $image_index => $image_id) : ?>
                                         <span class="avo-gallery-preview__item" data-attachment-id="<?php echo esc_attr($image_id); ?>">
                                             <?php if ($image_index === 0) : ?><span class="avo-gallery-preview__primary"><?php esc_html_e('Primary', 'advanced-variable-options'); ?></span><?php endif; ?>
-                                            <?php echo wp_get_attachment_image((int) $image_id, 'thumbnail'); ?>
+                                            <?php if (avo_get_media_type($image_id) === 'video') : ?>
+                                                <video src="<?php echo esc_url(wp_get_attachment_url((int) $image_id)); ?>#t=0.1" muted playsinline preload="metadata"></video>
+                                                <span class="avo-gallery-preview__video-badge" aria-hidden="true">&#9654;</span>
+                                            <?php else : ?>
+                                                <?php echo wp_get_attachment_image((int) $image_id, 'thumbnail'); ?>
+                                            <?php endif; ?>
                                             <button type="button" class="avo-gallery-preview__remove" aria-label="<?php esc_attr_e('Remove image', 'advanced-variable-options'); ?>">&times;</button>
                                         </span>
                                     <?php endforeach; ?>
@@ -232,7 +237,7 @@ class AVO_Advanced_Variable_Options {
             'avo-admin',
             'avoAdmin',
             [
-                'frameTitle' => __('Select attribute gallery images', 'advanced-variable-options'),
+                'frameTitle' => __('Select attribute gallery images or videos', 'advanced-variable-options'),
                 'frameButton' => __('Use selected images', 'advanced-variable-options'),
                 'primaryLabel' => __('Primary', 'advanced-variable-options'),
                 'removeImageLabel' => __('Remove image', 'advanced-variable-options'),
@@ -280,12 +285,38 @@ function avo_validate_gallery_image_ids($image_ids) {
     $valid = [];
     foreach ((array) $image_ids as $image_id) {
         $image_id = absint($image_id);
-        $mime = $image_id ? get_post_mime_type($image_id) : '';
-        if ($image_id && get_post_type($image_id) === 'attachment' && is_string($mime) && strpos($mime, 'image/') === 0) {
+        if ($image_id && get_post_type($image_id) === 'attachment' && avo_get_media_type($image_id) !== '') {
             $valid[] = $image_id;
         }
     }
     return array_values(array_unique($valid));
+}
+
+/**
+ * Gallery media kind of an attachment: 'image', 'video' (MP4/WebM) or '' when unsupported.
+ */
+function avo_get_media_type($attachment_id) {
+    $mime = get_post_mime_type(absint($attachment_id));
+    if (!is_string($mime)) {
+        return '';
+    }
+    if (strpos($mime, 'image/') === 0) {
+        return 'image';
+    }
+    return in_array($mime, ['video/mp4', 'video/webm'], true) ? 'video' : '';
+}
+
+/**
+ * First image of a gallery, skipping videos: swatches and product images need a still picture.
+ */
+function avo_first_image_id($ids) {
+    foreach ((array) $ids as $id) {
+        $id = absint($id);
+        if ($id && avo_get_media_type($id) === 'image') {
+            return $id;
+        }
+    }
+    return 0;
 }
 
 function avo_sync_product_primary_image($product, $galleries) {
@@ -302,7 +333,7 @@ function avo_sync_product_primary_image($product, $galleries) {
             $candidates = [$default_value => $candidates[$default_value]] + $candidates;
         }
         foreach ($candidates as $image_ids) {
-            $image_id = absint(((array) $image_ids)[0] ?? 0);
+            $image_id = avo_first_image_id($image_ids);
             if ($image_id) {
                 $product->set_image_id($image_id);
                 return;
@@ -312,7 +343,7 @@ function avo_sync_product_primary_image($product, $galleries) {
 
     foreach ($galleries as $attribute_galleries) {
         foreach ((array) $attribute_galleries as $image_ids) {
-            $image_id = absint($image_ids[0] ?? 0);
+            $image_id = avo_first_image_id($image_ids);
             if ($image_id) {
                 $product->set_image_id($image_id);
                 return;
@@ -339,10 +370,10 @@ function avo_sync_primary_gallery_images($product, $galleries) {
         }
         $attributes = $variation->get_attributes();
         $value = isset($attributes[$attribute_key]) ? sanitize_title($attributes[$attribute_key]) : '';
-        if (!$value || empty($galleries[$attribute_key][$value][0])) {
+        $image_id = $value ? avo_first_image_id($galleries[$attribute_key][$value] ?? []) : 0;
+        if (!$image_id) {
             continue;
         }
-        $image_id = absint($galleries[$attribute_key][$value][0]);
         if ($variation->get_image_id() === $image_id) {
             continue;
         }
@@ -688,6 +719,7 @@ function avo_get_product_gallery_items($product) {
         if (!isset($items[$key])) {
             $items[$key] = [
                 'image_id'     => $image_id,
+                'type'         => avo_get_media_type($image_id) ?: 'image',
                 'visual_attr'  => $visual_attr,
                 'visual_value' => $visual_value,
                 'source'       => sanitize_key($source),
@@ -835,7 +867,7 @@ function avo_get_visual_variation_swatches($product, $context = 'card') {
 
         $variation = avo_find_variation_for_attribute_value($variations, $visual_attr, $visual_value);
         $gallery_ids = avo_get_gallery_for_attribute_value($product->get_id(), $visual_key, $visual_value);
-        $display_image_id = !empty($gallery_ids) ? absint($gallery_ids[0]) : absint($variation['image_id'] ?? 0);
+        $display_image_id = avo_first_image_id($gallery_ids) ?: absint($variation['image_id'] ?? 0);
         $display_image_id = $display_image_id ?: absint($product->get_image_id());
         $image = $display_image_id ? wp_get_attachment_image_url($display_image_id, 'woocommerce_single') : '';
         $thumb = $display_image_id ? wp_get_attachment_image_url($display_image_id, 'thumbnail') : '';
@@ -930,13 +962,24 @@ function avo_render_product_gallery_thumbnails($product) {
     echo '<div class="avo-gallery-thumbs" aria-label="' . esc_attr__('Product gallery thumbnails', 'advanced-variable-options') . '">';
     foreach ($items as $index => $item) {
         $image_id = absint($item['image_id'] ?? 0);
-        $single = wp_get_attachment_image_url($image_id, 'woocommerce_single');
-        $full = wp_get_attachment_image_url($image_id, 'full');
+        $is_video = ($item['type'] ?? 'image') === 'video';
+        if ($is_video) {
+            $single = wp_get_attachment_url($image_id);
+            $full = $single;
+        } else {
+            $single = wp_get_attachment_image_url($image_id, 'woocommerce_single');
+            $full = wp_get_attachment_image_url($image_id, 'full');
+        }
         if (!$single || !$full) {
             continue;
         }
-        echo '<button type="button" class="avo-gallery-thumb' . ($index === 0 ? ' is-selected' : '') . '" data-avo-gallery-image="' . esc_url($single) . '" data-avo-gallery-full="' . esc_url($full) . '" data-avo-gallery-visual-attribute="' . esc_attr($item['visual_attr'] ?? '') . '" data-avo-gallery-visual-value="' . esc_attr($item['visual_value'] ?? '') . '" data-avo-gallery-source="' . esc_attr($item['source'] ?? '') . '">';
-        echo wp_get_attachment_image($image_id, 'thumbnail', false, ['loading' => 'lazy']);
+        echo '<button type="button" class="avo-gallery-thumb' . ($is_video ? ' avo-gallery-thumb--video' : '') . ($index === 0 ? ' is-selected' : '') . '" data-avo-gallery-type="' . ($is_video ? 'video' : 'image') . '" data-avo-gallery-image="' . esc_url($single) . '" data-avo-gallery-full="' . esc_url($full) . '" data-avo-gallery-visual-attribute="' . esc_attr($item['visual_attr'] ?? '') . '" data-avo-gallery-visual-value="' . esc_attr($item['visual_value'] ?? '') . '" data-avo-gallery-source="' . esc_attr($item['source'] ?? '') . '">';
+        if ($is_video) {
+            echo '<video src="' . esc_url($single) . '#t=0.1" muted playsinline preload="metadata" tabindex="-1" aria-hidden="true"></video>';
+            echo '<span class="avo-gallery-thumb__play" aria-hidden="true"></span>';
+        } else {
+            echo wp_get_attachment_image($image_id, 'thumbnail', false, ['loading' => 'lazy']);
+        }
         echo '</button>';
     }
     echo '</div>';

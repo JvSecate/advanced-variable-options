@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: Advanced Variable Options 0.4.0\n"
+"Project-Id-Version: Advanced Variable Options 0.4.4\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-08-26 15:30-0300\n"
 "MIME-Version: 1.0\n"
@@ -26,7 +26,7 @@ msgstr ""
 msgid "Add image galleries to any available product attribute option. Example: Color > Black can have multiple images, but this also works for material, texture, model, or any custom attribute."
 msgstr ""
 
-msgid "Add images"
+msgid "Add images or videos"
 msgstr ""
 
 msgid "Advanced Variable Options"
@@ -44,7 +44,7 @@ msgstr ""
 msgid "Close"
 msgstr ""
 
-msgid "Image 1 is the primary image. Drag images to change their order."
+msgid "Item 1 is the primary item. MP4 and WebM videos are supported. Drag items to change their order."
 msgstr ""
 
 msgid "No default option"
@@ -71,7 +71,7 @@ msgstr ""
 msgid "Remove image"
 msgstr ""
 
-msgid "Select attribute gallery images"
+msgid "Select attribute gallery images or videos"
 msgstr ""
 
 msgid "Size"
