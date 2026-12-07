@@ -263,3 +263,15 @@
 .avo-gallery-lightbox__stage video[hidden] {
   display: none;
 }
+
+/* Horizontal swipes change the gallery image; vertical ones still scroll. */
+.single-product .woocommerce-product-gallery__image {
+  touch-action: pan-y pinch-zoom;
+}
+
+/* A tapped thumbnail keeps :hover on touch screens. */
+@media (hover: none) {
+  .avo-gallery-thumb:hover:not(.is-selected) {
+    outline: none;
+  }
+}

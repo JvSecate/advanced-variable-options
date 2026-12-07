@@ -66,12 +66,39 @@
     }
   };
 
+  // Swaps a card image with a fade. The Web Animations API ignores the CSS rules
+  // themes use to switch animations off, so the fade always runs.
+  const fadeImage = (img, url) => {
+    img.dataset.avoPendingSrc = url;
+    const changed = (img.currentSrc || img.src) !== url;
+    const apply = () => {
+      if (img.dataset.avoPendingSrc !== url) return; // A newer swap won.
+      img.srcset = '';
+      img.sizes = '';
+      img.src = url;
+      if (changed) img.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: 'ease' });
+    };
+    if (!changed) {
+      apply();
+      return;
+    }
+    // Load first, so the fade shows the new image and not the old one.
+    const loader = new Image();
+    loader.onload = apply;
+    loader.onerror = apply;
+    loader.src = url;
+  };
+
   const setMainImage = (scope, imageUrl, fullUrl = '', imageSelector = selectors.mainImage) => {
     if (!imageUrl || !scope) return;
     if (imageSelector === selectors.mainImage) clearMainVideo(scope);
     const img = scope.querySelector(imageSelector);
     if (!img) return;
     if (!img.dataset.avoOriginalSrc) img.dataset.avoOriginalSrc = img.currentSrc || img.src;
+    if (imageSelector === selectors.cardImage) {
+      fadeImage(img, imageUrl);
+      return;
+    }
     img.src = imageUrl;
     img.srcset = '';
     img.sizes = '';
@@ -313,7 +340,7 @@
     const swatch = event.target.closest('[data-avo-swatch-image]');
     const card = swatch?.closest(selectors.card);
     const img = card?.querySelector(selectors.cardImage);
-    if (img?.dataset.avoOriginalSrc) img.src = img.dataset.avoOriginalSrc;
+    if (img?.dataset.avoOriginalSrc) fadeImage(img, img.dataset.avoOriginalSrc);
   });
 
   document.addEventListener('click', (event) => {
@@ -368,10 +395,24 @@
     openGalleryLightbox(imageUrl, image?.alt || '');
   }, true);
 
+  // Phones and tablets: a thumbnail tap only changes the main image.
+  const touchLayout = window.matchMedia('(hover: none), (max-width: 720px)');
+
+  const selectThumb = (thumb) => {
+    const gallery = thumb.closest(selectors.gallery) || thumb.closest(selectors.detail);
+    gallery?.querySelectorAll('.avo-gallery-thumb').forEach((el) => el.classList.remove('is-selected'));
+    thumb.classList.add('is-selected');
+    setMainMedia(gallery, thumb.getAttribute('data-avo-gallery-image'), thumb.getAttribute('data-avo-gallery-full'), thumb.getAttribute('data-avo-gallery-type'));
+  };
+
   document.addEventListener('click', (event) => {
     const thumb = event.target.closest('[data-avo-gallery-image]');
     if (!thumb || thumb.hidden) return;
     event.preventDefault();
+    if (touchLayout.matches) {
+      selectThumb(thumb);
+      return;
+    }
     openGalleryLightbox(
       thumb.getAttribute('data-avo-gallery-full') || thumb.getAttribute('data-avo-gallery-image'),
       thumb.querySelector('img')?.alt || '',
@@ -381,12 +422,37 @@
 
   document.addEventListener('mouseover', (event) => {
     const thumb = event.target.closest('[data-avo-gallery-image]');
-    if (!thumb || thumb.hidden) return;
-    const gallery = thumb.closest(selectors.gallery) || thumb.closest(selectors.detail);
-    gallery?.querySelectorAll('.avo-gallery-thumb').forEach((el) => el.classList.remove('is-selected'));
-    thumb.classList.add('is-selected');
-    setMainMedia(gallery, thumb.getAttribute('data-avo-gallery-image'), thumb.getAttribute('data-avo-gallery-full'), thumb.getAttribute('data-avo-gallery-type'));
+    if (thumb && !thumb.hidden) selectThumb(thumb);
   });
+
+  // Swipe left/right on the main image for the next/previous gallery item.
+  let swipe = null;
+
+  document.addEventListener('touchstart', (event) => {
+    swipe = null;
+    const holder = event.target.closest?.('.single-product .woocommerce-product-gallery__image');
+    if (!holder || event.touches.length !== 1) return;
+    const touch = event.touches[0];
+    // The bottom strip of a video belongs to its seek bar.
+    if (event.target.matches('video') && touch.clientY > event.target.getBoundingClientRect().bottom - 60) return;
+    swipe = { holder, x: touch.clientX, y: touch.clientY };
+  }, { passive: true });
+
+  document.addEventListener('touchend', (event) => {
+    if (!swipe) return;
+    const { holder, x, y } = swipe;
+    swipe = null;
+    const dx = event.changedTouches[0].clientX - x;
+    const dy = event.changedTouches[0].clientY - y;
+    if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    const thumbs = Array.from(holder.closest(selectors.detail)?.querySelectorAll('[data-avo-gallery-image]') || [])
+      .filter((thumb) => !thumb.hidden);
+    if (thumbs.length < 2) return;
+    const current = Math.max(0, thumbs.findIndex((thumb) => thumb.classList.contains('is-selected')));
+    selectThumb(thumbs[(current + (dx < 0 ? 1 : -1) + thumbs.length) % thumbs.length]);
+  }, { passive: true });
+
+  document.addEventListener('touchcancel', () => { swipe = null; }, { passive: true });
 
   let galleryLightbox;
   let galleryLightboxImage;
