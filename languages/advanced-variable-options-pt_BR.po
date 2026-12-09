@@ -88,3 +88,6 @@ msgstr "Usar esta opção como imagem padrão da loja"
 
 msgid "Used for variations. Choose one option as the storefront default if this is your visual attribute."
 msgstr "Usado para variações. Escolha uma opção como padrão da loja se este for o atributo visual."
+
+msgid "%d images selected."
+msgstr "%d imagens selecionadas."
