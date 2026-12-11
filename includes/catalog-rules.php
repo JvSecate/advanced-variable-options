@@ -1,7 +1,6 @@
 <?php
 /**
- * Catalog rules for imported products: items priced at zero are not sold, and the colour attribute
- * label always has the same casing, whatever the ERP sent.
+ * Catalog rules for imported products: items priced at zero are not sold.
  */
 
 if (!defined('ABSPATH')) {
@@ -131,15 +130,3 @@ add_action('template_redirect', function () {
         }
     }
 }, 5);
-
-/** The colour attribute label is always shown with a capital first letter and lowercase rest ("Cor"). */
-add_filter('woocommerce_attribute_label', function ($label) {
-    $text = trim((string) $label);
-    if ($text === '' || !in_array(sanitize_title($text), ['cor', 'color', 'colour'], true)) {
-        return $label;
-    }
-    if (function_exists('mb_strtoupper') && function_exists('mb_strtolower') && function_exists('mb_substr')) {
-        return mb_strtoupper(mb_substr($text, 0, 1)) . mb_strtolower(mb_substr($text, 1));
-    }
-    return ucfirst(strtolower($text));
-}, 20);
