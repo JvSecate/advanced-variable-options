@@ -23,6 +23,8 @@ add_action('plugins_loaded', function () {
     );
 }, 5);
 
+require_once __DIR__ . '/includes/catalog-rules.php';
+
 class AVO_Advanced_Variable_Options {
     const META_KEY = '_avo_attribute_galleries';
     const DEFAULTS_META_KEY = '_avo_default_attribute_options';
@@ -666,6 +668,9 @@ function avo_get_all_variation_data($product) {
         if (!$variation_product instanceof WC_Product_Variation) {
             continue;
         }
+        if (avo_catalog_rules_active() && !avo_product_has_price($variation_product)) {
+            continue;
+        }
         $attributes = [];
         foreach ($variation_product->get_attributes() as $attribute_key => $attribute_value) {
             if ($attribute_value === '') {
@@ -679,6 +684,8 @@ function avo_get_all_variation_data($product) {
             'attributes'   => $attributes,
             'image_id'     => $image_id ? absint($image_id) : 0,
             'is_in_stock'  => $variation_product->is_in_stock(),
+            'price'        => (float) wc_get_price_to_display($variation_product),
+            'price_html'   => $variation_product->get_price_html(),
         ];
     }
     if (!is_admin()) {
@@ -822,6 +829,22 @@ function avo_get_variation_attribute_options($product, $attribute_key) {
         }
     }
 
+    if (avo_catalog_rules_active() && !empty($options)) {
+        $present = [];
+        $accepts_any = false;
+        foreach (avo_get_all_variation_data($product) as $variation) {
+            $value = $variation['attributes'][$normalized_key] ?? '';
+            if ($value === '') {
+                $accepts_any = true;
+                break;
+            }
+            $present[$value] = true;
+        }
+        if (!$accepts_any) {
+            $options = array_intersect_key($options, $present);
+        }
+    }
+
     if (avo_is_size_attribute_key($attribute_key)) {
         $labels = [];
         foreach ($options as $slug) {
@@ -862,6 +885,34 @@ function avo_find_variation_for_attribute_value($variations, $attribute_key, $va
     }
 
     return $fallback;
+}
+
+/** Price (or the price range, when sizes differ) of the variations that share one attribute value. */
+function avo_get_attribute_value_price_html($variations, $attribute_key, $value) {
+    $attribute_key = avo_normalize_variation_attribute_key($attribute_key);
+    $matches = [];
+    foreach ((array) $variations as $variation) {
+        $current = $variation['attributes'][$attribute_key] ?? '';
+        if ($current === '' || sanitize_title($current) === $value) {
+            $matches[] = $variation;
+        }
+    }
+    if (empty($matches)) {
+        return '';
+    }
+    $prices = array_map('floatval', array_column($matches, 'price'));
+    $min = min($prices);
+    $max = max($prices);
+    if ($min === $max) {
+        return '<span class="price">' . ($matches[array_search($min, $prices, true)]['price_html'] ?? '') . '</span>';
+    }
+    return '<span class="price">' . wc_format_price_range($min, $max) . '</span>';
+}
+
+/** Price markup of the swatch that is selected when the product page opens. */
+function avo_get_selected_swatch_price_html($product) {
+    $swatches = avo_get_visual_variation_swatches($product, 'detail');
+    return !empty($swatches[0]['price_html']) ? $swatches[0]['price_html'] : '';
 }
 
 function avo_get_visual_variation_swatches($product, $context = 'card') {
@@ -909,6 +960,7 @@ function avo_get_visual_variation_swatches($product, $context = 'card') {
             'attribute'    => $visual_attr,
             'is_default'   => $default_value && $visual_value === $default_value,
             'is_in_stock'  => !empty($variation['is_in_stock']),
+            'price_html'   => avo_get_attribute_value_price_html($variations, $visual_attr, $visual_value),
             'query_args'   => avo_variation_query_args(['variation_id' => $variation['variation_id'] ?? 0, 'attributes' => [$visual_attr => $visual_value]]),
         ];
 
@@ -959,6 +1011,7 @@ function avo_render_product_option_swatches($product, $context = 'card') {
             $attributes['href'] = esc_url($url);
         } else {
             $attributes['type'] = 'button';
+            $attributes['data-avo-price-html'] = esc_attr($swatch['price_html'] ?? '');
         }
 
         $attribute_html = '';
