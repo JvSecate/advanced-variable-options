@@ -779,6 +779,24 @@ function avo_get_product_gallery_items($product) {
     return array_values($items);
 }
 
+function avo_is_size_attribute_key($key) {
+    $haystack = avo_attribute_search_text($key);
+    foreach (avo_get_size_attribute_needles() as $needle) {
+        if ($needle !== '' && strpos($haystack, $needle) !== false) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/** Natural, case-insensitive alphabetical sort. Keeps keys when the array is associative. */
+function avo_sort_size_values($values) {
+    $values = (array) $values;
+    $is_list = array_keys($values) === range(0, count($values) - 1);
+    $is_list ? usort($values, 'strnatcasecmp') : uasort($values, 'strnatcasecmp');
+    return $values;
+}
+
 function avo_get_variation_attribute_options($product, $attribute_key) {
     if (!$product instanceof WC_Product || !$product->is_type('variable')) {
         return [];
@@ -802,6 +820,15 @@ function avo_get_variation_attribute_options($product, $attribute_key) {
                 $options[$slug] = $slug;
             }
         }
+    }
+
+    if (avo_is_size_attribute_key($attribute_key)) {
+        $labels = [];
+        foreach ($options as $slug) {
+            $labels[$slug] = avo_variation_label($attribute_key, $slug);
+        }
+        $options = array_keys(avo_sort_size_values($labels));
+        return $options;
     }
 
     return array_values($options);
@@ -1019,16 +1046,8 @@ function avo_render_product_size_availability($product) {
     if (empty($all_sizes)) {
         return;
     }
-    // Keep the attribute's own option order (P, M, G...) and only sort values the product does not list.
-    $ordered_sizes = [];
-    foreach (avo_get_variation_attribute_options($product, $size_key) as $value) {
-        if (isset($all_sizes[$value])) {
-            $ordered_sizes[$value] = $all_sizes[$value];
-        }
-    }
-    $remaining_sizes = array_diff_key($all_sizes, $ordered_sizes);
-    natcasesort($remaining_sizes);
-    $all_sizes = $ordered_sizes + $remaining_sizes;
+    // Sizes are always shown in alphabetical (natural) order.
+    $all_sizes = avo_sort_size_values($all_sizes);
     $size_label = wc_attribute_label($size_key, $product);
     if ($size_label === '' || $size_label === $size_key) {
         $size_label = __('Size', 'advanced-variable-options');
@@ -1048,3 +1067,54 @@ add_action('plugins_loaded', function () {
         new AVO_Advanced_Variable_Options();
     }
 });
+
+/**
+ * Size values are always listed alphabetically: variation dropdowns, product terms and term lists
+ * (shop filters, attribute pages).
+ */
+add_filter('woocommerce_dropdown_variation_attribute_options_args', function ($args) {
+    $attribute = isset($args['attribute']) ? (string) $args['attribute'] : '';
+    if ($attribute === '' || empty($args['options']) || !avo_is_size_attribute_key($attribute)) {
+        return $args;
+    }
+    $labels = [];
+    foreach ((array) $args['options'] as $option) {
+        $labels[$option] = taxonomy_exists($attribute) ? avo_variation_label($attribute, $option) : (string) $option;
+    }
+    $args['options'] = array_keys(avo_sort_size_values($labels));
+    return $args;
+});
+
+add_filter('woocommerce_get_product_terms', function ($terms, $product_id, $taxonomy) {
+    if (empty($terms) || !is_array($terms) || !avo_is_size_attribute_key($taxonomy)) {
+        return $terms;
+    }
+    $first = reset($terms);
+    if (is_object($first) && isset($first->name)) {
+        usort($terms, function ($a, $b) {
+            return strnatcasecmp($a->name, $b->name);
+        });
+    } elseif (is_string($first)) {
+        usort($terms, 'strnatcasecmp');
+    }
+    return $terms;
+}, 20, 3);
+
+add_filter('get_terms', function ($terms, $taxonomies) {
+    if (empty($terms) || !is_array($terms) || array_keys($terms) !== range(0, count($terms) - 1) || count((array) $taxonomies) !== 1) {
+        return $terms;
+    }
+    $taxonomy = (string) reset($taxonomies);
+    if (strpos($taxonomy, 'pa_') !== 0 || !avo_is_size_attribute_key($taxonomy)) {
+        return $terms;
+    }
+    $first = reset($terms);
+    if (is_object($first) && isset($first->name)) {
+        usort($terms, function ($a, $b) {
+            return strnatcasecmp($a->name, $b->name);
+        });
+    } elseif (is_string($first) && !ctype_digit($first)) {
+        usort($terms, 'strnatcasecmp');
+    }
+    return $terms;
+}, 20, 2);
