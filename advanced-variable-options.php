@@ -827,8 +827,8 @@ function avo_get_variation_attribute_options($product, $attribute_key) {
         foreach ($options as $slug) {
             $labels[$slug] = avo_variation_label($attribute_key, $slug);
         }
-        $options = array_keys(avo_sort_size_values($labels));
-        return $options;
+        // Array keys turn numeric slugs ("36") into integers, so cast them back to strings.
+        return array_map('strval', array_keys(avo_sort_size_values($labels)));
     }
 
     return array_values($options);
@@ -1081,7 +1081,7 @@ add_filter('woocommerce_dropdown_variation_attribute_options_args', function ($a
     foreach ((array) $args['options'] as $option) {
         $labels[$option] = taxonomy_exists($attribute) ? avo_variation_label($attribute, $option) : (string) $option;
     }
-    $args['options'] = array_keys(avo_sort_size_values($labels));
+    $args['options'] = array_map('strval', array_keys(avo_sort_size_values($labels)));
     return $args;
 });
 
