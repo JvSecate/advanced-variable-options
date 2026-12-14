@@ -92,3 +92,36 @@ jQuery(function ($) {
     syncPreview(preview);
   });
 });
+
+jQuery(function ($) {
+  $(document).on('click', '.avo-set-out-of-stock', function () {
+    const button = $(this);
+    const settings = window.avoAdmin || {};
+    if (!window.confirm((settings.stockConfirm || '%s').replace('%s', button.attr('data-label')))) {
+      return;
+    }
+    const status = button.siblings('.avo-stock-status');
+    const fail = (response) => status.text(response?.data?.message || settings.stockError);
+
+    button.prop('disabled', true);
+    status.text('');
+    $.post(settings.ajaxUrl, {
+      action: 'avo_set_option_out_of_stock',
+      nonce: settings.stockNonce,
+      product_id: button.attr('data-product-id'),
+      attribute: button.attr('data-attribute'),
+      value: button.attr('data-value'),
+    })
+      .done((response) => {
+        if (!response?.success) {
+          fail(response);
+          return;
+        }
+        status.text(response.data.message);
+        // Loaded variation fields still hold the old stock and would overwrite it on the next product update.
+        $('#variable_product_options').trigger('reload');
+      })
+      .fail((xhr) => fail(xhr.responseJSON))
+      .always(() => button.prop('disabled', false));
+  });
+});

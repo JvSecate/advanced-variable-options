@@ -10,6 +10,7 @@ A WordPress plugin for WooCommerce variable products that adds attribute image g
 - **Image swatches** - use the first assigned image as the storefront swatch instead of a flat color chip
 - **Variation fallback images** - fall back to variation images when no attribute gallery is assigned
 - **Grouped gallery thumbnails** - gallery thumbnails include saved attribute images and expose attribute metadata for filtering
+- **Out of stock per option** - set every variation of one option (such as a colour) out of stock from the product edit screen; sold-out swatches get the `is-out-of-stock` class
 - **Size availability buttons** - render available/unavailable size buttons based on the selected visual option
 - **Attribute auto-detection** - detects visual attributes from saved galleries first, then common names like color, texture, material, or model
 - **Theme helpers** - exposes PHP render functions so custom themes can place swatches exactly where needed

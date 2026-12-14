@@ -32,7 +32,7 @@ msgstr ""
 msgid "Advanced Variable Options"
 msgstr ""
 
-msgid "Attribute Galleries"
+msgid "Attribute Options"
 msgstr ""
 
 msgid "Attribute image galleries, image swatches, and size availability controls for WooCommerce variable products."
@@ -85,3 +85,23 @@ msgstr ""
 
 msgid "Used for variations. Choose one option as the storefront default if this is your visual attribute."
 msgstr ""
+
+msgid "Set out of stock"
+msgstr ""
+
+msgid "You are not allowed to edit this product."
+msgstr ""
+
+msgid "Set every variation with \"%s\" out of stock?"
+msgstr ""
+
+msgid "The stock could not be updated. Reload the page and try again."
+msgstr ""
+
+msgid "No matching variations found for this option."
+msgstr ""
+
+msgid "%d variation set out of stock."
+msgid_plural "%d variations set out of stock."
+msgstr[0] ""
+msgstr[1] ""

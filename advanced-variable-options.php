@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Advanced Variable Options
  * Description: Attribute image and video galleries, image swatches, and size availability controls for WooCommerce variable products.
- * Version: 0.4.5
+ * Version: 0.4.6
  * Author: Jv Secate
  * Requires Plugins: woocommerce
  * Text Domain: advanced-variable-options
@@ -28,19 +28,20 @@ require_once __DIR__ . '/includes/catalog-rules.php';
 class AVO_Advanced_Variable_Options {
     const META_KEY = '_avo_attribute_galleries';
     const DEFAULTS_META_KEY = '_avo_default_attribute_options';
-    const VERSION = '0.4.5';
+    const VERSION = '0.4.6';
 
     public function __construct() {
         add_action('add_meta_boxes_product', [$this, 'add_product_metabox']);
         add_action('woocommerce_admin_process_product_object', [$this, 'save_product_fields']);
         add_action('admin_enqueue_scripts', [$this, 'enqueue_admin_assets']);
         add_action('wp_enqueue_scripts', [$this, 'enqueue_frontend_assets'], 30);
+        add_action('wp_ajax_avo_set_option_out_of_stock', [$this, 'ajax_set_option_out_of_stock']);
     }
 
     public function add_product_metabox() {
         add_meta_box(
             'avo_attribute_galleries',
-            __('Attribute Galleries', 'advanced-variable-options'),
+            __('Attribute Options', 'advanced-variable-options'),
             [$this, 'render_product_panel'],
             'product',
             'normal',
@@ -128,6 +129,10 @@ class AVO_Advanced_Variable_Options {
                                     <?php endif; ?>
                                 </p>
                                 <?php if (!empty($variation_rows)) : ?>
+                                    <p class="avo-stock-actions">
+                                        <button type="button" class="button avo-set-out-of-stock" data-product-id="<?php echo esc_attr($post->ID); ?>" data-attribute="<?php echo esc_attr($attribute_key); ?>" data-value="<?php echo esc_attr($option_slug); ?>" data-label="<?php echo esc_attr($option['label']); ?>"><?php esc_html_e('Set out of stock', 'advanced-variable-options'); ?></button>
+                                        <span class="avo-stock-status" role="status"></span>
+                                    </p>
                                     <ul class="avo-variation-list">
                                         <?php foreach (array_slice($variation_rows, 0, 8) as $variation_label) : ?>
                                             <li><?php echo esc_html($variation_label); ?></li>
@@ -227,6 +232,28 @@ class AVO_Advanced_Variable_Options {
         avo_sync_primary_gallery_images($product, $clean);
     }
 
+    public function ajax_set_option_out_of_stock() {
+        check_ajax_referer('avo_set_out_of_stock', 'nonce');
+
+        $product_id = absint($_POST['product_id'] ?? 0);
+        if (!$product_id || !current_user_can('edit_post', $product_id)) {
+            wp_send_json_error(['message' => __('You are not allowed to edit this product.', 'advanced-variable-options')], 403);
+        }
+
+        $product = wc_get_product($product_id);
+        $attribute_key = avo_clean_attribute_key(sanitize_text_field(wp_unslash($_POST['attribute'] ?? '')));
+        $value = sanitize_title(wp_unslash($_POST['value'] ?? ''));
+        $count = $product && $attribute_key && $value !== '' ? avo_set_option_out_of_stock($product, $attribute_key, $value) : 0;
+
+        if (!$count) {
+            wp_send_json_error(['message' => __('No matching variations found for this option.', 'advanced-variable-options')], 404);
+        }
+
+        wp_send_json_success([
+            'message' => sprintf(_n('%d variation set out of stock.', '%d variations set out of stock.', $count, 'advanced-variable-options'), $count),
+        ]);
+    }
+
     public function enqueue_admin_assets($hook) {
         global $post;
         if (($hook !== 'post.php' && $hook !== 'post-new.php') || !$post || $post->post_type !== 'product') {
@@ -245,6 +272,11 @@ class AVO_Advanced_Variable_Options {
                 'removeImageLabel' => __('Remove image', 'advanced-variable-options'),
                 'imageSelectedSingular' => __('%d image selected.', 'advanced-variable-options'),
                 'imageSelectedPlural' => __('%d images selected.', 'advanced-variable-options'),
+                'ajaxUrl' => admin_url('admin-ajax.php'),
+                'stockNonce' => wp_create_nonce('avo_set_out_of_stock'),
+                /* translators: %s: attribute option name, such as a colour. */
+                'stockConfirm' => __('Set every variation with "%s" out of stock?', 'advanced-variable-options'),
+                'stockError' => __('The stock could not be updated. Reload the page and try again.', 'advanced-variable-options'),
             ]
         );
     }
@@ -483,6 +515,54 @@ function avo_get_product_attribute_options($product) {
     }
 
     return $result;
+}
+
+/**
+ * Sets every variation that has this attribute value out of stock. Variations that accept any value
+ * of the attribute are shared with the other options, so they are left alone.
+ *
+ * @return int Number of variations updated.
+ */
+function avo_set_option_out_of_stock($product, $attribute_key, $value) {
+    if (!$product instanceof WC_Product || !$product->is_type('variable')) {
+        return 0;
+    }
+
+    $count = 0;
+    foreach ($product->get_children() as $variation_id) {
+        $variation = wc_get_product($variation_id);
+        if (!$variation instanceof WC_Product_Variation) {
+            continue;
+        }
+
+        $current = '';
+        foreach ($variation->get_attributes() as $key => $attribute_value) {
+            if (avo_clean_attribute_key($key) === $attribute_key) {
+                $current = sanitize_title($attribute_value);
+                break;
+            }
+        }
+        if ($current !== $value) {
+            continue;
+        }
+
+        // Stock shared with the parent has to become the variation's own, or the other options would be emptied too.
+        if ($variation->get_manage_stock()) {
+            $variation->set_manage_stock(true);
+            $variation->set_stock_quantity(0);
+            $variation->set_backorders('no');
+        }
+        $variation->set_stock_status('outofstock');
+        $variation->save();
+        $count++;
+    }
+
+    if ($count) {
+        WC_Product_Variable::sync($product->get_id());
+        wc_delete_product_transients($product->get_id());
+    }
+
+    return $count;
 }
 
 function avo_get_attribute_galleries($product_id) {
@@ -887,6 +967,37 @@ function avo_find_variation_for_attribute_value($variations, $attribute_key, $va
     return $fallback;
 }
 
+/** Whether any variation that can be bought with this attribute value is in stock. */
+function avo_attribute_value_in_stock($variations, $attribute_key, $value) {
+    $attribute_key = avo_normalize_variation_attribute_key($attribute_key);
+    foreach ((array) $variations as $variation) {
+        $current = $variation['attributes'][$attribute_key] ?? '';
+        if (($current === '' || sanitize_title($current) === $value) && !empty($variation['is_in_stock'])) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/** Swatch selected on load: cards skip sold-out options, the product page keeps the first one. */
+function avo_get_selected_swatch_index($swatches, $context) {
+    if ($context === 'card') {
+        foreach ($swatches as $index => $swatch) {
+            if (!empty($swatch['is_in_stock'])) {
+                return $index;
+            }
+        }
+    }
+    return 0;
+}
+
+/** The card swatch that replaces a sold-out first option, or null when the first one is shown. */
+function avo_get_card_replacement_swatch($product) {
+    $swatches = avo_get_visual_variation_swatches($product, 'card');
+    $index = avo_get_selected_swatch_index($swatches, 'card');
+    return $index > 0 ? $swatches[$index] : null;
+}
+
 /** Price (or the price range, when sizes differ) of the variations that share one attribute value. */
 function avo_get_attribute_value_price_html($variations, $attribute_key, $value) {
     $attribute_key = avo_normalize_variation_attribute_key($attribute_key);
@@ -944,6 +1055,7 @@ function avo_get_visual_variation_swatches($product, $context = 'card') {
         }
 
         $variation = avo_find_variation_for_attribute_value($variations, $visual_attr, $visual_value);
+        $in_stock = avo_attribute_value_in_stock($variations, $visual_attr, $visual_value);
         $gallery_ids = avo_get_gallery_for_attribute_value($product->get_id(), $visual_key, $visual_value);
         $display_image_id = avo_first_image_id($gallery_ids) ?: absint($variation['image_id'] ?? 0);
         $display_image_id = $display_image_id ?: absint($product->get_image_id());
@@ -959,7 +1071,8 @@ function avo_get_visual_variation_swatches($product, $context = 'card') {
             'value'        => $visual_value,
             'attribute'    => $visual_attr,
             'is_default'   => $default_value && $visual_value === $default_value,
-            'is_in_stock'  => !empty($variation['is_in_stock']),
+            'is_in_stock'  => $in_stock,
+            'image_id'     => $display_image_id,
             'price_html'   => avo_get_attribute_value_price_html($variations, $visual_attr, $visual_value),
             'query_args'   => avo_variation_query_args(['variation_id' => $variation['variation_id'] ?? 0, 'attributes' => [$visual_attr => $visual_value]]),
         ];
@@ -991,12 +1104,13 @@ function avo_render_product_option_swatches($product, $context = 'card') {
     }
     $classes = 'avo-product-swatches avo-product-swatches--' . sanitize_html_class($context);
     $label = !empty($swatches[0]['attribute']) ? wc_attribute_label(avo_clean_attribute_key($swatches[0]['attribute'])) : __('Product options', 'advanced-variable-options');
+    $selected_index = avo_get_selected_swatch_index($swatches, $context);
     echo '<div class="' . esc_attr($classes) . '" data-avo-label="' . esc_attr($label) . '" aria-label="' . esc_attr__('Product options', 'advanced-variable-options') . '">';
     foreach ($swatches as $index => $swatch) {
         $url = add_query_arg($swatch['query_args'], get_permalink($product->get_id()));
         $tag = $context === 'card' ? 'a' : 'button';
         $attributes = [
-            'class'                         => 'avo-product-swatch' . ($index === 0 ? ' is-selected' : '') . (empty($swatch['thumb']) ? ' avo-product-swatch--text' : ' avo-product-swatch--image'),
+            'class'                         => 'avo-product-swatch' . ($index === $selected_index ? ' is-selected' : '') . (empty($swatch['is_in_stock']) ? ' is-out-of-stock' : '') . (empty($swatch['thumb']) ? ' avo-product-swatch--text' : ' avo-product-swatch--image'),
             'data-avo-swatch-image'        => esc_url($swatch['image']),
             'data-avo-variation-attributes'=> esc_attr(wp_json_encode($swatch['attributes'])),
             'data-avo-variation-id'        => absint($swatch['variation_id']),
@@ -1004,7 +1118,7 @@ function avo_render_product_option_swatches($product, $context = 'card') {
             'data-avo-visual-attribute'    => esc_attr($swatch['attribute']),
             'data-avo-default-option'      => !empty($swatch['is_default']) ? 'true' : 'false',
             'aria-label'                   => esc_attr($swatch['label']),
-            'aria-pressed'                 => $index === 0 ? 'true' : 'false',
+            'aria-pressed'                 => $index === $selected_index ? 'true' : 'false',
         ];
 
         if ($context === 'card') {
