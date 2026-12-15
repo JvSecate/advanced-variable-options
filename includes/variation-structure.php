@@ -45,9 +45,12 @@ function avo_structure_find_attribute($product, $clean_key) {
 function avo_structure_attribute_values($attribute) {
     $values = [];
     if ($attribute->is_taxonomy()) {
-        $terms = $attribute->get_options() ? get_terms(['taxonomy' => $attribute->get_name(), 'include' => array_map('absint', $attribute->get_options()), 'hide_empty' => false, 'orderby' => 'include']) : [];
-        foreach (is_wp_error($terms) ? [] : $terms as $term) {
-            $values[$term->slug] = ['slug' => $term->slug, 'raw' => $term->slug, 'label' => $term->name, 'term_id' => (int) $term->term_id];
+        $index = avo_term_index($attribute->get_name());
+        foreach ($attribute->get_options() as $term_id) {
+            $term = $index['id'][(int) $term_id] ?? null;
+            if ($term) {
+                $values[$term['slug']] = ['slug' => $term['slug'], 'raw' => $term['slug'], 'label' => $term['name'], 'term_id' => (int) $term_id];
+            }
         }
     } else {
         foreach ($attribute->get_options() as $option) {
@@ -103,7 +106,18 @@ function avo_structure_variations($product_id) {
 }
 
 /** Moves or drops the stored images and default option of one attribute value. $new null removes them. */
-function avo_structure_migrate_option_meta($product_id, $clean_key, $old, $new) {
+function avo_structure_migrate_option_meta($product_id, $clean_key, $old, $new, $new_raw = null) {
+    // The product's default selection (a core field) names the value too.
+    $default_attributes = get_post_meta($product_id, '_default_attributes', true);
+    if (is_array($default_attributes) && isset($default_attributes[$clean_key]) && sanitize_title($default_attributes[$clean_key]) === $old) {
+        if ($new !== null) {
+            $default_attributes[$clean_key] = $new_raw ?? $new;
+        } else {
+            unset($default_attributes[$clean_key]);
+        }
+        update_post_meta($product_id, '_default_attributes', $default_attributes);
+    }
+
     $galleries = get_post_meta($product_id, AVO_Advanced_Variable_Options::META_KEY, true);
     if (is_array($galleries) && isset($galleries[$clean_key][$old])) {
         if ($new !== null) {
@@ -151,6 +165,7 @@ function avo_structure_request($needs_delete = false) {
  * with the product's refreshed rows.
  */
 function avo_structure_respond($product_id, $message, $notices = []) {
+    avo_term_index('', true);
     avo_without_priced_enforcement(static function () use ($product_id) {
         avo_sync_variable_stock($product_id);
     });
@@ -362,7 +377,7 @@ add_action('wp_ajax_avo_rename_option_value', function () {
             $variation->save();
             $count++;
         }
-        avo_structure_migrate_option_meta($product_id, $clean_key, $old_slug, $new_slug);
+        avo_structure_migrate_option_meta($product_id, $clean_key, $old_slug, $new_slug, $new_raw);
     });
 
     avo_structure_respond($product_id, sprintf(_n('Renamed on %d variation.', 'Renamed on %d variations.', $count, 'advanced-variable-options'), $count));

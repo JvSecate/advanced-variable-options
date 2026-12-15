@@ -58,6 +58,7 @@ add_action('admin_enqueue_scripts', function ($hook) {
         'confirmSelectedOut' => __('Set the selected items out of stock?', 'advanced-variable-options'),
         'renamePrompt'  => __('New name for "%s" on this product only:', 'advanced-variable-options'),
         'confirmDeleteValue' => __('Permanently delete the %2$d variations that use "%1$s"? The value is also removed from this product. This cannot be undone.', 'advanced-variable-options'),
+        'confirmRemoveValue' => __('Remove "%s" from this product? No variations use it.', 'advanced-variable-options'),
         'enterValue'    => __('Enter the new value.', 'advanced-variable-options'),
         'notUpdated'    => __('These products were not changed:', 'advanced-variable-options'),
     ]);
@@ -320,11 +321,27 @@ function avo_render_stock_product_rows($product, $variation_ids = null) {
     $summary = avo_stock_summary($product, array_column($variations, 'status'));
     $can_publish = current_user_can('publish_post', $product->get_id());
     $can_edit = current_user_can('edit_post', $product->get_id());
+    $is_variable = $product->is_type('variable');
+    // Values come from the product's own attribute options, so values no variation uses are listed too.
     $groups = [];
+    $variation_counts = [];
     foreach ($variations as $variation) {
         foreach ($variation['attributes'] as $attribute_key => $attribute) {
+            $variation_counts[$attribute_key . '=' . $attribute['value']] = ($variation_counts[$attribute_key . '=' . $attribute['value']] ?? 0) + 1;
             $groups[$attribute_key]['label'] = $attribute['label'];
             $groups[$attribute_key]['options'][$attribute['value']] = $attribute['text'];
+        }
+    }
+    if ($is_variable) {
+        foreach ($product->get_attributes() as $attribute) {
+            if (!$attribute instanceof WC_Product_Attribute || !$attribute->get_variation()) {
+                continue;
+            }
+            $attribute_key = avo_clean_attribute_key($attribute->get_name());
+            $groups[$attribute_key]['label'] = avo_attribute_display_label($product, $attribute->get_name());
+            foreach (avo_structure_attribute_values($attribute) as $slug => $value) {
+                $groups[$attribute_key]['options'][$slug] = $groups[$attribute_key]['options'][$slug] ?? $value['label'];
+            }
         }
     }
     ?>
@@ -333,8 +350,8 @@ function avo_render_stock_product_rows($product, $variation_ids = null) {
         <td>
             <strong><a href="<?php echo esc_url(get_edit_post_link($product->get_id())); ?>"><?php echo esc_html($product->get_name() ?: '#' . $product->get_id()); ?></a></strong>
             <span class="avo-stock-row__meta">#<?php echo esc_html($product->get_id()); ?><?php echo $product->get_status() !== 'publish' ? ' &middot; ' . esc_html(get_post_status_object($product->get_status())->label ?? $product->get_status()) : ''; ?></span>
-            <?php if ($variations) : ?>
-                <?php $show_label = sprintf(_n('Show %d variation', 'Show %d variations', count($variations), 'advanced-variable-options'), count($variations)); ?>
+            <?php if ($is_variable && $can_edit) : ?>
+                <?php $show_label = $variations ? sprintf(_n('Show %d variation', 'Show %d variations', count($variations), 'advanced-variable-options'), count($variations)) : __('Manage values and variations', 'advanced-variable-options'); ?>
                 <button type="button" class="button-link avo-stock-expand" aria-expanded="false" data-show="<?php echo esc_attr($show_label); ?>" data-hide="<?php esc_attr_e('Hide variations', 'advanced-variable-options'); ?>"><?php echo esc_html($show_label); ?></button>
             <?php endif; ?>
             <?php if ($variations && ($missing_sku || $missing_ean)) : ?>
@@ -375,7 +392,7 @@ function avo_render_stock_product_rows($product, $variation_ids = null) {
             <?php endif; ?>
         </td>
     </tr>
-    <?php if ($variations) : ?>
+    <?php if ($is_variable && $can_edit) : ?>
         <tr class="avo-stock-variation avo-stock-options" data-parent-id="<?php echo esc_attr($product->get_id()); ?>" hidden>
             <td></td>
             <td colspan="6">
@@ -385,18 +402,30 @@ function avo_render_stock_product_rows($product, $variation_ids = null) {
                         <legend><?php echo esc_html($group['label']); ?></legend>
                         <?php foreach ($group['options'] as $value => $text) : ?>
                             <span class="avo-stock-control__option avo-stock-option-item">
-                                <label><input type="checkbox" class="avo-stock-option" data-token="<?php echo esc_attr($attribute_key . '=' . $value); ?>" /> <?php echo esc_html($text); ?></label>
+                                <?php $uses = $variation_counts[$attribute_key . '=' . $value] ?? 0; ?>
+                                <label><input type="checkbox" class="avo-stock-option" data-token="<?php echo esc_attr($attribute_key . '=' . $value); ?>" <?php disabled($uses === 0); ?> /> <?php echo esc_html($text); ?></label>
+                                <?php if ($uses === 0) : ?><span class="avo-stock-row__meta"><?php esc_html_e('No variations', 'advanced-variable-options'); ?></span><?php endif; ?>
                                 <?php if ($can_edit) : ?>
                                     <button type="button" class="button-link avo-structure-rename" data-attribute="<?php echo esc_attr($attribute_key); ?>" data-value="<?php echo esc_attr($value); ?>" data-label="<?php echo esc_attr($text); ?>"><?php esc_html_e('Rename', 'advanced-variable-options'); ?></button>
                                     <?php if (current_user_can('delete_post', $product->get_id())) : ?>
-                                        <button type="button" class="button-link button-link-delete avo-structure-delete" data-attribute="<?php echo esc_attr($attribute_key); ?>" data-value="<?php echo esc_attr($value); ?>" data-label="<?php echo esc_attr($text); ?>"><?php esc_html_e('Delete variations', 'advanced-variable-options'); ?></button>
+                                        <button type="button" class="button-link button-link-delete avo-structure-delete" data-attribute="<?php echo esc_attr($attribute_key); ?>" data-value="<?php echo esc_attr($value); ?>" data-label="<?php echo esc_attr($text); ?>"><?php echo $uses === 0 ? esc_html__('Remove value', 'advanced-variable-options') : esc_html__('Delete variations', 'advanced-variable-options'); ?></button>
                                     <?php endif; ?>
                                 <?php endif; ?>
                             </span>
                         <?php endforeach; ?>
                     </fieldset>
                 <?php endforeach; ?>
-                <?php if ($can_edit && ($attribute_choices = avo_structure_variation_attributes($product))) : ?>
+                <?php $attribute_choices = avo_structure_variation_attributes($product); ?>
+                <?php if (!$attribute_choices) : ?>
+                    <p class="description"><?php
+                        printf(
+                            /* translators: %s: link to the product edit screen. */
+                            esc_html__('This product has no attribute marked "Used for variations". Open the product, add the attributes in the Attributes tab, tick "Used for variations" and save. Then come back here to add values and generate variations: %s', 'advanced-variable-options'),
+                            '<a href="' . esc_url(get_edit_post_link($product->get_id())) . '">' . esc_html__('Edit product', 'advanced-variable-options') . '</a>'
+                        );
+                    ?></p>
+                <?php endif; ?>
+                <?php if ($attribute_choices) : ?>
                     <div class="avo-stock-structure" data-product-id="<?php echo esc_attr($product->get_id()); ?>">
                         <select class="avo-structure-attribute" aria-label="<?php esc_attr_e('Attribute', 'advanced-variable-options'); ?>">
                             <?php foreach ($attribute_choices as $choice_key => $choice_label) : ?>

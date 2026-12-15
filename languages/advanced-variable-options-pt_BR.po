@@ -429,3 +429,21 @@ msgid "%d variation deleted."
 msgid_plural "%d variations deleted."
 msgstr[0] "%d variação excluída."
 msgstr[1] "%d variações excluídas."
+
+msgid "Edit product"
+msgstr "Editar produto"
+
+msgid "Manage values and variations"
+msgstr "Gerenciar valores e variações"
+
+msgid "No variations"
+msgstr "Sem variações"
+
+msgid "Remove \"%s\" from this product? No variations use it."
+msgstr "Remover \"%s\" deste produto? Nenhuma variação o utiliza."
+
+msgid "Remove value"
+msgstr "Remover valor"
+
+msgid "This product has no attribute marked \"Used for variations\". Open the product, add the attributes in the Attributes tab, tick \"Used for variations\" and save. Then come back here to add values and generate variations: %s"
+msgstr "Este produto não tem nenhum atributo marcado como \"Usado para variações\". Abra o produto, adicione os atributos na aba Atributos, marque \"Usado para variações\" e salve. Depois volte aqui para adicionar valores e gerar variações: %s"

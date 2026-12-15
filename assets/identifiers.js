@@ -302,7 +302,10 @@ jQuery(function ($) {
     const parentId = button.closest('.avo-stock-options').attr('data-parent-id');
     const token = button.attr('data-attribute') + '=' + button.attr('data-value');
     const count = variationRows(parentId).filter((_i, row) => ($(row).data('tokens') || []).includes(token)).length;
-    if (!window.confirm(settings.confirmDeleteValue.replace('%1$s', button.attr('data-label')).replace('%2$d', count))) {
+    const message = count === 0
+      ? settings.confirmRemoveValue.replace('%s', button.attr('data-label'))
+      : settings.confirmDeleteValue.replace('%1$s', button.attr('data-label')).replace('%2$d', count);
+    if (!window.confirm(message)) {
       return;
     }
     structure({

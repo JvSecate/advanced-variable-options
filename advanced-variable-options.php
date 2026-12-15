@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Advanced Variable Options
  * Description: Attribute image and video galleries, image swatches, and size availability controls for WooCommerce variable products.
- * Version: 0.10.0
+ * Version: 0.10.1
  * Author: Jv Secate
  * Requires Plugins: woocommerce
  * Text Domain: advanced-variable-options
@@ -30,7 +30,7 @@ require_once __DIR__ . '/includes/variation-structure.php';
 class AVO_Advanced_Variable_Options {
     const META_KEY = '_avo_attribute_galleries';
     const DEFAULTS_META_KEY = '_avo_default_attribute_options';
-    const VERSION = '0.10.0';
+    const VERSION = '0.10.1';
 
     public function __construct() {
         add_action('add_meta_boxes_product', [$this, 'add_product_metabox']);
@@ -543,9 +543,31 @@ function avo_attribute_search_text($attribute_key) {
     return strtolower(remove_accents($raw . ' ' . $label));
 }
 
-function avo_variation_label($attribute_key, $value, $fallback = '') {
-    static $terms = [];
+/**
+ * Every term of a taxonomy, loaded once per request and indexed by slug and by ID.
+ *
+ * @return array{slug: array<string, array{id: int, name: string}>, id: array<int, array{slug: string, name: string}>}
+ */
+function avo_term_index($taxonomy, $reset = false) {
+    static $index = [];
 
+    if ($reset) {
+        $index = [];
+        return ['slug' => [], 'id' => []];
+    }
+    if (!isset($index[$taxonomy])) {
+        $index[$taxonomy] = ['slug' => [], 'id' => []];
+        $all = taxonomy_exists($taxonomy) ? get_terms(['taxonomy' => $taxonomy, 'hide_empty' => false]) : [];
+        foreach (is_wp_error($all) ? [] : $all as $term) {
+            $index[$taxonomy]['slug'][$term->slug] = ['id' => (int) $term->term_id, 'name' => $term->name];
+            $index[$taxonomy]['id'][(int) $term->term_id] = ['slug' => $term->slug, 'name' => $term->name];
+        }
+    }
+
+    return $index[$taxonomy];
+}
+
+function avo_variation_label($attribute_key, $value, $fallback = '') {
     $value = (string) $value;
     if ($value === '') {
         return $fallback ?: __('Product option', 'advanced-variable-options');
@@ -553,17 +575,9 @@ function avo_variation_label($attribute_key, $value, $fallback = '') {
     $taxonomy = avo_clean_attribute_key($attribute_key);
     if (taxonomy_exists($taxonomy)) {
         // One query per taxonomy for the whole request, instead of one per value.
-        if (!isset($terms[$taxonomy])) {
-            $terms[$taxonomy] = [];
-            $all = get_terms(['taxonomy' => $taxonomy, 'hide_empty' => false]);
-            if (!is_wp_error($all)) {
-                foreach ($all as $term) {
-                    $terms[$taxonomy][$term->slug] = $term->name;
-                }
-            }
-        }
-        if (isset($terms[$taxonomy][$value])) {
-            return $terms[$taxonomy][$value];
+        $index = avo_term_index($taxonomy);
+        if (isset($index['slug'][$value])) {
+            return $index['slug'][$value]['name'];
         }
     }
     return ucwords(str_replace(['-', '_'], ' ', $value));

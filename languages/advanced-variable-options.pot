@@ -426,3 +426,21 @@ msgid "%d variation deleted."
 msgid_plural "%d variations deleted."
 msgstr[0] ""
 msgstr[1] ""
+
+msgid "Edit product"
+msgstr ""
+
+msgid "Manage values and variations"
+msgstr ""
+
+msgid "No variations"
+msgstr ""
+
+msgid "Remove \"%s\" from this product? No variations use it."
+msgstr ""
+
+msgid "Remove value"
+msgstr ""
+
+msgid "This product has no attribute marked \"Used for variations\". Open the product, add the attributes in the Attributes tab, tick \"Used for variations\" and save. Then come back here to add values and generate variations: %s"
+msgstr ""
