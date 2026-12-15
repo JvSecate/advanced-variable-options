@@ -86,14 +86,10 @@ msgstr ""
 msgid "Used for variations. Choose one option as the storefront default if this is your visual attribute."
 msgstr ""
 
-msgid "Set out of stock"
-msgstr ""
 
 msgid "You are not allowed to edit this product."
 msgstr ""
 
-msgid "Set every variation with \"%s\" out of stock?"
-msgstr ""
 
 msgid "The stock could not be updated. Reload the page and try again."
 msgstr ""
@@ -103,5 +99,55 @@ msgstr ""
 
 msgid "%d variation set out of stock."
 msgid_plural "%d variations set out of stock."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "%d images selected."
+msgstr ""
+
+msgid "Stock control"
+msgstr ""
+
+msgid "Stock control is available for variable products. Choose \"Variable product\", add variations and save the product."
+msgstr ""
+
+msgid "This product has no variations yet."
+msgstr ""
+
+msgid "Select the variations to change, or pick a whole option such as one colour, then mark them as in stock or out of stock. Changes apply immediately."
+msgstr ""
+
+msgid "Set all variations in stock"
+msgstr ""
+
+msgid "Set all variations out of stock"
+msgstr ""
+
+msgid "Select all"
+msgstr ""
+
+msgid "Set selected in stock"
+msgstr ""
+
+msgid "Set selected out of stock"
+msgstr ""
+
+msgid "In stock"
+msgstr ""
+
+msgid "Out of stock"
+msgstr ""
+
+msgid "Set every variation of this product out of stock?"
+msgstr ""
+
+msgid "No variations were selected."
+msgstr ""
+
+msgid "No matching variations found."
+msgstr ""
+
+msgid "%d variation set in stock."
+msgid_plural "%d variations set in stock."
 msgstr[0] ""
 msgstr[1] ""

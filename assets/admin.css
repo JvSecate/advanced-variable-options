@@ -182,3 +182,82 @@
 #avo_attribute_galleries_panel .description {
   overflow-wrap: anywhere;
 }
+
+.avo-stock-control__intro {
+  margin: 0 0 12px;
+}
+
+.avo-stock-control__options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.avo-stock-control__group {
+  min-width: 180px;
+  margin: 0;
+  padding: 8px 12px 10px;
+  border: 1px solid #dcdcde;
+  border-radius: 4px;
+}
+
+.avo-stock-control__group legend {
+  padding: 0 4px;
+  font-weight: 600;
+}
+
+.avo-stock-control__option {
+  display: block;
+  margin: 4px 0;
+}
+
+.avo-stock-control__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.avo-stock-control__list {
+  max-height: 360px;
+  margin: 8px 0 0;
+  overflow: auto;
+  border: 1px solid #dcdcde;
+  border-radius: 4px;
+}
+
+.avo-stock-control__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  padding: 6px 12px;
+  border-bottom: 1px solid #f0f0f1;
+}
+
+.avo-stock-control__row:last-child {
+  border-bottom: 0;
+}
+
+.avo-stock-control__row label {
+  flex: 1;
+}
+
+.avo-stock-control__badge {
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.avo-stock-control__badge.is-in-stock {
+  background: #edfaef;
+  color: #1a7f37;
+}
+
+.avo-stock-control__badge.is-out-of-stock {
+  background: #fcf0f1;
+  color: #b32d2e;
+}

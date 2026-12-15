@@ -94,34 +94,113 @@ jQuery(function ($) {
 });
 
 jQuery(function ($) {
-  $(document).on('click', '.avo-set-out-of-stock', function () {
-    const button = $(this);
-    const settings = window.avoAdmin || {};
-    if (!window.confirm((settings.stockConfirm || '%s').replace('%s', button.attr('data-label')))) {
-      return;
-    }
-    const status = button.siblings('.avo-stock-status');
-    const fail = (response) => status.text(response?.data?.message || settings.stockError);
+  const panel = $('#avo_stock_control_panel');
+  if (!panel.length) {
+    return;
+  }
 
-    button.prop('disabled', true);
-    status.text('');
+  const settings = window.avoAdmin || {};
+  const status = panel.find('.avo-stock-status');
+  const rows = panel.find('.avo-stock-control__row');
+  const applyButtons = panel.find('.avo-stock-apply');
+  const toggleButton = panel.find('.avo-stock-toggle-all');
+  const selectAll = panel.find('.avo-stock-select-all');
+
+  const rowTokens = (row) => row.data('tokens') || [];
+  const rowChecks = () => panel.find('.avo-stock-select');
+
+  const syncState = () => {
+    const checks = rowChecks();
+    const checked = checks.filter(':checked');
+    applyButtons.prop('disabled', !checked.length);
+    selectAll.prop({
+      checked: checks.length > 0 && checked.length === checks.length,
+      indeterminate: checked.length > 0 && checked.length < checks.length,
+    });
+
+    panel.find('.avo-stock-select-option').each(function () {
+      const token = $(this).attr('data-attribute') + '=' + $(this).attr('data-value');
+      const matching = rows.filter((_i, row) => rowTokens($(row)).includes(token)).find('.avo-stock-select');
+      const on = matching.filter(':checked').length;
+      $(this).prop({
+        checked: matching.length > 0 && on === matching.length,
+        indeterminate: on > 0 && on < matching.length,
+      });
+    });
+  };
+
+  const syncToggle = () => {
+    const allOut = rows.find('.avo-stock-control__badge').filter('[data-in-stock="1"]').length === 0;
+    toggleButton.attr('data-all-out', allOut ? '1' : '0').text(allOut ? settings.allIn : settings.allOut);
+  };
+
+  const showStatus = (text) => status.text(text || '');
+
+  panel.on('change', '.avo-stock-select-option', function () {
+    const token = $(this).attr('data-attribute') + '=' + $(this).attr('data-value');
+    const checked = $(this).prop('checked');
+    rows.filter((_i, row) => rowTokens($(row)).includes(token)).find('.avo-stock-select').prop('checked', checked);
+    syncState();
+  });
+
+  panel.on('change', '.avo-stock-select', syncState);
+
+  selectAll.on('change', function () {
+    rowChecks().prop('checked', $(this).prop('checked'));
+    syncState();
+  });
+
+  const send = (ids, newStatus) => {
+    const buttons = panel.find('button');
+    buttons.prop('disabled', true);
+    showStatus('');
     $.post(settings.ajaxUrl, {
-      action: 'avo_set_option_out_of_stock',
+      action: 'avo_set_variations_stock',
       nonce: settings.stockNonce,
-      product_id: button.attr('data-product-id'),
-      attribute: button.attr('data-attribute'),
-      value: button.attr('data-value'),
+      product_id: panel.attr('data-product-id'),
+      status: newStatus,
+      variation_ids: ids,
     })
       .done((response) => {
         if (!response?.success) {
-          fail(response);
+          showStatus(response?.data?.message || settings.stockError);
           return;
         }
-        status.text(response.data.message);
+        const inStock = newStatus === 'instock';
+        response.data.updated.forEach((id) => {
+          const row = rowChecks().filter((_i, el) => String($(el).val()) === String(id)).closest('.avo-stock-control__row');
+          row.find('.avo-stock-control__badge')
+            .attr('data-in-stock', inStock ? '1' : '0')
+            .toggleClass('is-in-stock', inStock)
+            .toggleClass('is-out-of-stock', !inStock)
+            .text(inStock ? settings.inStock : settings.outOfStock);
+        });
+        showStatus(response.data.message);
+        syncToggle();
         // Loaded variation fields still hold the old stock and would overwrite it on the next product update.
         $('#variable_product_options').trigger('reload');
       })
-      .fail((xhr) => fail(xhr.responseJSON))
-      .always(() => button.prop('disabled', false));
+      .fail((xhr) => showStatus(xhr.responseJSON?.data?.message || settings.stockError))
+      .always(() => {
+        buttons.prop('disabled', false);
+        syncState();
+      });
+  };
+
+  panel.on('click', '.avo-stock-apply', function () {
+    const ids = rowChecks().filter(':checked').map((_i, el) => $(el).val()).get();
+    if (ids.length) {
+      send(ids, $(this).attr('data-status'));
+    }
   });
+
+  toggleButton.on('click', function () {
+    const allOut = $(this).attr('data-all-out') === '1';
+    if (!allOut && !window.confirm(settings.confirmAllOut)) {
+      return;
+    }
+    send(rowChecks().map((_i, el) => $(el).val()).get(), allOut ? 'instock' : 'outofstock');
+  });
+
+  syncState();
 });

@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Advanced Variable Options
  * Description: Attribute image and video galleries, image swatches, and size availability controls for WooCommerce variable products.
- * Version: 0.4.6
+ * Version: 0.5.0
  * Author: Jv Secate
  * Requires Plugins: woocommerce
  * Text Domain: advanced-variable-options
@@ -28,14 +28,14 @@ require_once __DIR__ . '/includes/catalog-rules.php';
 class AVO_Advanced_Variable_Options {
     const META_KEY = '_avo_attribute_galleries';
     const DEFAULTS_META_KEY = '_avo_default_attribute_options';
-    const VERSION = '0.4.6';
+    const VERSION = '0.5.0';
 
     public function __construct() {
         add_action('add_meta_boxes_product', [$this, 'add_product_metabox']);
         add_action('woocommerce_admin_process_product_object', [$this, 'save_product_fields']);
         add_action('admin_enqueue_scripts', [$this, 'enqueue_admin_assets']);
         add_action('wp_enqueue_scripts', [$this, 'enqueue_frontend_assets'], 30);
-        add_action('wp_ajax_avo_set_option_out_of_stock', [$this, 'ajax_set_option_out_of_stock']);
+        add_action('wp_ajax_avo_set_variations_stock', [$this, 'ajax_set_variations_stock']);
     }
 
     public function add_product_metabox() {
@@ -47,6 +47,89 @@ class AVO_Advanced_Variable_Options {
             'normal',
             'default'
         );
+        add_meta_box(
+            'avo_stock_control',
+            __('Stock control', 'advanced-variable-options'),
+            [$this, 'render_stock_panel'],
+            'product',
+            'normal',
+            'default'
+        );
+    }
+
+    public function render_stock_panel() {
+        global $post;
+        if (!$post || $post->post_type !== 'product') {
+            return;
+        }
+
+        $product = wc_get_product($post->ID);
+        if (!$product || !$product->is_type('variable')) {
+            echo '<p>' . esc_html__('Stock control is available for variable products. Choose "Variable product", add variations and save the product.', 'advanced-variable-options') . '</p>';
+            return;
+        }
+
+        $variations = avo_get_stock_control_variations($product);
+        if (empty($variations)) {
+            echo '<p>' . esc_html__('This product has no variations yet.', 'advanced-variable-options') . '</p>';
+            return;
+        }
+
+        $groups = [];
+        foreach ($variations as $variation) {
+            foreach ($variation['attributes'] as $attribute_key => $attribute) {
+                $groups[$attribute_key]['label'] = $attribute['label'];
+                $groups[$attribute_key]['options'][$attribute['value']] = $attribute['text'];
+            }
+        }
+        $all_out = !in_array(true, array_column($variations, 'in_stock'), true);
+        ?>
+        <div id="avo_stock_control_panel" class="avo-stock-control" data-product-id="<?php echo esc_attr($post->ID); ?>">
+            <p class="avo-stock-control__intro"><?php esc_html_e('Select the variations to change, or pick a whole option such as one colour, then mark them as in stock or out of stock. Changes apply immediately.', 'advanced-variable-options'); ?></p>
+
+            <p class="avo-stock-control__toggle">
+                <button type="button" class="button button-primary avo-stock-toggle-all" data-all-out="<?php echo $all_out ? '1' : '0'; ?>"><?php echo $all_out ? esc_html__('Set all variations in stock', 'advanced-variable-options') : esc_html__('Set all variations out of stock', 'advanced-variable-options'); ?></button>
+            </p>
+
+            <div class="avo-stock-control__options">
+                <?php foreach ($groups as $attribute_key => $group) : ?>
+                    <fieldset class="avo-stock-control__group">
+                        <legend><?php echo esc_html($group['label']); ?></legend>
+                        <?php foreach ($group['options'] as $value => $text) : ?>
+                            <label class="avo-stock-control__option">
+                                <input type="checkbox" class="avo-stock-select-option" data-attribute="<?php echo esc_attr($attribute_key); ?>" data-value="<?php echo esc_attr($value); ?>" />
+                                <?php echo esc_html($text); ?>
+                            </label>
+                        <?php endforeach; ?>
+                    </fieldset>
+                <?php endforeach; ?>
+            </div>
+
+            <p class="avo-stock-control__bar">
+                <label><input type="checkbox" class="avo-stock-select-all" /> <?php esc_html_e('Select all', 'advanced-variable-options'); ?></label>
+                <button type="button" class="button avo-stock-apply" data-status="instock" disabled><?php esc_html_e('Set selected in stock', 'advanced-variable-options'); ?></button>
+                <button type="button" class="button avo-stock-apply" data-status="outofstock" disabled><?php esc_html_e('Set selected out of stock', 'advanced-variable-options'); ?></button>
+                <span class="avo-stock-status" role="status"></span>
+            </p>
+
+            <ul class="avo-stock-control__list">
+                <?php foreach ($variations as $variation) :
+                    $tokens = [];
+                    foreach ($variation['attributes'] as $attribute_key => $attribute) {
+                        $tokens[] = $attribute_key . '=' . $attribute['value'];
+                    }
+                    ?>
+                    <li class="avo-stock-control__row" data-tokens="<?php echo esc_attr(wp_json_encode($tokens)); ?>">
+                        <label>
+                            <input type="checkbox" class="avo-stock-select" value="<?php echo esc_attr($variation['id']); ?>" />
+                            <span class="avo-stock-control__name"><?php echo esc_html($variation['label']); ?></span>
+                        </label>
+                        <span class="avo-stock-control__badge <?php echo $variation['in_stock'] ? 'is-in-stock' : 'is-out-of-stock'; ?>" data-in-stock="<?php echo $variation['in_stock'] ? '1' : '0'; ?>"><?php echo $variation['in_stock'] ? esc_html__('In stock', 'advanced-variable-options') : esc_html__('Out of stock', 'advanced-variable-options'); ?></span>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+        </div>
+        <?php
     }
 
     public function render_product_panel() {
@@ -129,10 +212,6 @@ class AVO_Advanced_Variable_Options {
                                     <?php endif; ?>
                                 </p>
                                 <?php if (!empty($variation_rows)) : ?>
-                                    <p class="avo-stock-actions">
-                                        <button type="button" class="button avo-set-out-of-stock" data-product-id="<?php echo esc_attr($post->ID); ?>" data-attribute="<?php echo esc_attr($attribute_key); ?>" data-value="<?php echo esc_attr($option_slug); ?>" data-label="<?php echo esc_attr($option['label']); ?>"><?php esc_html_e('Set out of stock', 'advanced-variable-options'); ?></button>
-                                        <span class="avo-stock-status" role="status"></span>
-                                    </p>
                                     <ul class="avo-variation-list">
                                         <?php foreach (array_slice($variation_rows, 0, 8) as $variation_label) : ?>
                                             <li><?php echo esc_html($variation_label); ?></li>
@@ -232,25 +311,36 @@ class AVO_Advanced_Variable_Options {
         avo_sync_primary_gallery_images($product, $clean);
     }
 
-    public function ajax_set_option_out_of_stock() {
-        check_ajax_referer('avo_set_out_of_stock', 'nonce');
+    public function ajax_set_variations_stock() {
+        check_ajax_referer('avo_set_variations_stock', 'nonce');
 
         $product_id = absint($_POST['product_id'] ?? 0);
         if (!$product_id || !current_user_can('edit_post', $product_id)) {
             wp_send_json_error(['message' => __('You are not allowed to edit this product.', 'advanced-variable-options')], 403);
         }
 
+        $status = sanitize_key(wp_unslash($_POST['status'] ?? ''));
+        $ids = isset($_POST['variation_ids']) ? array_map('absint', (array) wp_unslash($_POST['variation_ids'])) : [];
         $product = wc_get_product($product_id);
-        $attribute_key = avo_clean_attribute_key(sanitize_text_field(wp_unslash($_POST['attribute'] ?? '')));
-        $value = sanitize_title(wp_unslash($_POST['value'] ?? ''));
-        $count = $product && $attribute_key && $value !== '' ? avo_set_option_out_of_stock($product, $attribute_key, $value) : 0;
-
-        if (!$count) {
-            wp_send_json_error(['message' => __('No matching variations found for this option.', 'advanced-variable-options')], 404);
+        if (!in_array($status, ['instock', 'outofstock'], true) || !$product || !$ids) {
+            wp_send_json_error(['message' => __('No variations were selected.', 'advanced-variable-options')], 400);
         }
 
+        $updated = avo_set_variations_stock_status($product, $ids, $status);
+        if (!$updated) {
+            wp_send_json_error(['message' => __('No matching variations found.', 'advanced-variable-options')], 404);
+        }
+
+        $count = count($updated);
+        $message = $status === 'instock'
+            ? sprintf(_n('%d variation set in stock.', '%d variations set in stock.', $count, 'advanced-variable-options'), $count)
+            : sprintf(_n('%d variation set out of stock.', '%d variations set out of stock.', $count, 'advanced-variable-options'), $count);
+
         wp_send_json_success([
-            'message' => sprintf(_n('%d variation set out of stock.', '%d variations set out of stock.', $count, 'advanced-variable-options'), $count),
+            'message' => $message,
+            'status'  => $status,
+            'updated' => array_values($updated),
+            'allOut'  => avo_all_variations_out_of_stock($product),
         ]);
     }
 
@@ -273,10 +363,13 @@ class AVO_Advanced_Variable_Options {
                 'imageSelectedSingular' => __('%d image selected.', 'advanced-variable-options'),
                 'imageSelectedPlural' => __('%d images selected.', 'advanced-variable-options'),
                 'ajaxUrl' => admin_url('admin-ajax.php'),
-                'stockNonce' => wp_create_nonce('avo_set_out_of_stock'),
-                /* translators: %s: attribute option name, such as a colour. */
-                'stockConfirm' => __('Set every variation with "%s" out of stock?', 'advanced-variable-options'),
+                'stockNonce' => wp_create_nonce('avo_set_variations_stock'),
                 'stockError' => __('The stock could not be updated. Reload the page and try again.', 'advanced-variable-options'),
+                'allIn' => __('Set all variations in stock', 'advanced-variable-options'),
+                'allOut' => __('Set all variations out of stock', 'advanced-variable-options'),
+                'inStock' => __('In stock', 'advanced-variable-options'),
+                'outOfStock' => __('Out of stock', 'advanced-variable-options'),
+                'confirmAllOut' => __('Set every variation of this product out of stock?', 'advanced-variable-options'),
             ]
         );
     }
@@ -518,51 +611,94 @@ function avo_get_product_attribute_options($product) {
 }
 
 /**
- * Sets every variation that has this attribute value out of stock. Variations that accept any value
- * of the attribute are shared with the other options, so they are left alone.
- *
- * @return int Number of variations updated.
+ * Variations of a product with their attribute values and stock status, for the stock control section.
  */
-function avo_set_option_out_of_stock($product, $attribute_key, $value) {
-    if (!$product instanceof WC_Product || !$product->is_type('variable')) {
-        return 0;
-    }
-
-    $count = 0;
+function avo_get_stock_control_variations($product) {
+    $rows = [];
     foreach ($product->get_children() as $variation_id) {
         $variation = wc_get_product($variation_id);
         if (!$variation instanceof WC_Product_Variation) {
             continue;
         }
 
-        $current = '';
+        $attributes = [];
+        $parts = [];
         foreach ($variation->get_attributes() as $key => $attribute_value) {
-            if (avo_clean_attribute_key($key) === $attribute_key) {
-                $current = sanitize_title($attribute_value);
-                break;
+            if ($attribute_value === '') {
+                continue;
             }
+            $clean_key = avo_clean_attribute_key($key);
+            $value = sanitize_title($attribute_value);
+            $text = avo_variation_label($clean_key, $value);
+            $attributes[$clean_key] = ['label' => wc_attribute_label($clean_key), 'value' => $value, 'text' => $text];
+            $parts[] = $text;
         }
-        if ($current !== $value) {
+
+        $rows[] = [
+            'id'         => $variation->get_id(),
+            'label'      => $parts ? implode(' / ', $parts) : '#' . $variation->get_id(),
+            'attributes' => $attributes,
+            'in_stock'   => $variation->get_stock_status() !== 'outofstock',
+        ];
+    }
+
+    return $rows;
+}
+
+function avo_all_variations_out_of_stock($product) {
+    foreach (wc_get_product($product->get_id())->get_children() as $variation_id) {
+        $variation = wc_get_product($variation_id);
+        if ($variation instanceof WC_Product_Variation && $variation->get_stock_status() !== 'outofstock') {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+/**
+ * Sets the given variations of a product in or out of stock and syncs the parent's stock status.
+ *
+ * @return int[] IDs of the variations updated.
+ */
+function avo_set_variations_stock_status($product, $variation_ids, $status) {
+    if (!$product instanceof WC_Product || !$product->is_type('variable') || !in_array($status, ['instock', 'outofstock'], true)) {
+        return [];
+    }
+
+    $updated = [];
+    foreach (array_intersect($product->get_children(), array_map('absint', $variation_ids)) as $variation_id) {
+        $variation = wc_get_product($variation_id);
+        if (!$variation instanceof WC_Product_Variation) {
             continue;
         }
 
-        // Stock shared with the parent has to become the variation's own, or the other options would be emptied too.
-        if ($variation->get_manage_stock()) {
-            $variation->set_manage_stock(true);
-            $variation->set_stock_quantity(0);
-            $variation->set_backorders('no');
+        if ($status === 'outofstock') {
+            // Stock shared with the parent has to become the variation's own, or the other variations would be emptied too.
+            if ($variation->get_manage_stock()) {
+                $variation->set_manage_stock(true);
+                $variation->set_stock_quantity(0);
+                $variation->set_backorders('no');
+            }
+            $variation->set_stock_status('outofstock');
+        } else {
+            // A managed quantity of zero would turn the status back to out of stock on save.
+            if ($variation->get_manage_stock() && (float) $variation->get_stock_quantity() <= 0) {
+                $variation->set_manage_stock(false);
+                $variation->set_stock_quantity(null);
+            }
+            $variation->set_stock_status('instock');
         }
-        $variation->set_stock_status('outofstock');
         $variation->save();
-        $count++;
+        $updated[] = $variation_id;
     }
 
-    if ($count) {
+    if ($updated) {
         WC_Product_Variable::sync($product->get_id());
         wc_delete_product_transients($product->get_id());
     }
 
-    return $count;
+    return $updated;
 }
 
 function avo_get_attribute_galleries($product_id) {
