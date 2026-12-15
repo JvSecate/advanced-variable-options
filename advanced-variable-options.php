@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Advanced Variable Options
  * Description: Attribute image and video galleries, image swatches, and size availability controls for WooCommerce variable products.
- * Version: 0.5.0
+ * Version: 0.6.0
  * Author: Jv Secate
  * Requires Plugins: woocommerce
  * Text Domain: advanced-variable-options
@@ -23,12 +23,12 @@ add_action('plugins_loaded', function () {
     );
 }, 5);
 
-require_once __DIR__ . '/includes/catalog-rules.php';
+require_once __DIR__ . '/includes/unpriced-products.php';
 
 class AVO_Advanced_Variable_Options {
     const META_KEY = '_avo_attribute_galleries';
     const DEFAULTS_META_KEY = '_avo_default_attribute_options';
-    const VERSION = '0.5.0';
+    const VERSION = '0.6.0';
 
     public function __construct() {
         add_action('add_meta_boxes_product', [$this, 'add_product_metabox']);
@@ -884,9 +884,6 @@ function avo_get_all_variation_data($product) {
         if (!$variation_product instanceof WC_Product_Variation) {
             continue;
         }
-        if (avo_catalog_rules_active() && !avo_product_has_price($variation_product)) {
-            continue;
-        }
         $attributes = [];
         foreach ($variation_product->get_attributes() as $attribute_key => $attribute_value) {
             if ($attribute_value === '') {
@@ -1042,22 +1039,6 @@ function avo_get_variation_attribute_options($product, $attribute_key) {
             if ($slug) {
                 $options[$slug] = $slug;
             }
-        }
-    }
-
-    if (avo_catalog_rules_active() && !empty($options)) {
-        $present = [];
-        $accepts_any = false;
-        foreach (avo_get_all_variation_data($product) as $variation) {
-            $value = $variation['attributes'][$normalized_key] ?? '';
-            if ($value === '') {
-                $accepts_any = true;
-                break;
-            }
-            $present[$value] = true;
-        }
-        if (!$accepts_any) {
-            $options = array_intersect_key($options, $present);
         }
     }
 
