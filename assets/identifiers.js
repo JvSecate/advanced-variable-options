@@ -5,6 +5,7 @@ jQuery(function ($) {
   const updateRowStatus = (id, status, label, cssClass) => {
     const row = $('.avo-stock-row[data-product-id="' + id + '"]');
     row.find('.avo-stock-row__status .avo-stock-publication').attr('class', 'avo-stock-publication ' + cssClass).text(label);
+    row.find('.avo-stock-row__meta').first().text('#' + id + (status === 'publish' ? '' : ' \u00b7 ' + label));
     row.find('.avo-stock-visibility-one')
       .attr('data-target', status === 'publish' ? 'private' : 'publish')
       .text(status === 'publish' ? settings.makePrivate : settings.makePublic);
