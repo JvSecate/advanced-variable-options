@@ -1,0 +1,407 @@
+<?php
+/**
+ * Store-wide "Stock control" admin page: inline SKU / EAN editing, missing SKU / EAN filters and product deletion.
+ *
+ * The EAN is stored in WooCommerce's own GTIN, UPC, EAN or ISBN field (`_global_unique_id`), the same
+ * field the product page reads.
+ */
+
+if (!defined('ABSPATH')) {
+    exit;
+}
+
+const AVO_STOCK_PAGE_SLUG = 'avo-stock-control';
+const AVO_STOCK_PER_PAGE = 20;
+const AVO_EAN_META_KEY = '_global_unique_id';
+
+add_action('admin_menu', function () {
+    add_submenu_page(
+        'edit.php?post_type=product',
+        __('Stock control', 'advanced-variable-options'),
+        __('Stock control', 'advanced-variable-options'),
+        'edit_products',
+        AVO_STOCK_PAGE_SLUG,
+        'avo_render_stock_control_page'
+    );
+});
+
+add_action('admin_enqueue_scripts', function ($hook) {
+    $is_page = isset($_GET['page']) && $_GET['page'] === AVO_STOCK_PAGE_SLUG && strpos((string) $hook, AVO_STOCK_PAGE_SLUG) !== false;
+    $is_product = in_array($hook, ['post.php', 'post-new.php'], true) && get_post_type() === 'product';
+    if (!$is_page && !$is_product) {
+        return;
+    }
+
+    if ($is_page) {
+        wp_enqueue_style('avo-admin', plugin_dir_url(__DIR__) . 'assets/admin.css', [], AVO_Advanced_Variable_Options::VERSION);
+    }
+    wp_enqueue_script('avo-identifiers', plugin_dir_url(__DIR__) . 'assets/identifiers.js', ['jquery'], AVO_Advanced_Variable_Options::VERSION, true);
+    wp_localize_script('avo-identifiers', 'avoIdentifiers', [
+        'ajaxUrl'       => admin_url('admin-ajax.php'),
+        'nonce'         => wp_create_nonce('avo_stock_identifiers'),
+        'saving'        => __('Saving...', 'advanced-variable-options'),
+        'saved'         => __('Saved', 'advanced-variable-options'),
+        'error'         => __('The change could not be saved. Reload the page and try again.', 'advanced-variable-options'),
+        'confirmDelete' => __('Move the selected products to the trash?', 'advanced-variable-options'),
+        'confirmOne'    => __('Move this product to the trash?', 'advanced-variable-options'),
+        'noSelection'   => __('Select at least one product.', 'advanced-variable-options'),
+        'selected'      => __('%d selected', 'advanced-variable-options'),
+    ]);
+});
+
+/**
+ * Display label of an attribute for this product. Custom attributes are stored by slug in variations,
+ * so the proper title has to come from the product's own attribute list.
+ */
+function avo_attribute_display_label($product, $attribute_key) {
+    $attribute_key = avo_clean_attribute_key($attribute_key);
+    if ($product instanceof WC_Product) {
+        foreach ($product->get_attributes() as $attribute) {
+            if ($attribute instanceof WC_Product_Attribute && avo_clean_attribute_key($attribute->get_name()) === $attribute_key) {
+                return wc_attribute_label($attribute->get_name(), $product);
+            }
+        }
+    }
+
+    return wc_attribute_label($attribute_key);
+}
+
+/**
+ * IDs of products that miss the given identifier. A variable product counts when any of its
+ * variations misses it; a product without variations counts when it misses it itself.
+ */
+function avo_stock_missing_identifier_ids($meta_key) {
+    global $wpdb;
+
+    $ids = $wpdb->get_col($wpdb->prepare(
+        "SELECT DISTINCT IF(p.post_type = 'product_variation', p.post_parent, p.ID)
+        FROM {$wpdb->posts} p
+        LEFT JOIN {$wpdb->posts} parent ON parent.ID = p.post_parent
+        LEFT JOIN {$wpdb->postmeta} m ON m.post_id = p.ID AND m.meta_key = %s
+        WHERE (
+            (p.post_type = 'product' AND p.post_status NOT IN ('trash', 'auto-draft')
+                AND NOT EXISTS (SELECT 1 FROM {$wpdb->posts} v WHERE v.post_parent = p.ID AND v.post_type = 'product_variation' AND v.post_status NOT IN ('trash', 'auto-draft')))
+            OR (p.post_type = 'product_variation' AND p.post_status NOT IN ('trash', 'auto-draft') AND parent.post_status NOT IN ('trash', 'auto-draft'))
+        )
+        AND (m.meta_value IS NULL OR m.meta_value = '')",
+        $meta_key
+    ));
+
+    return array_map('absint', $ids);
+}
+
+/** Product IDs matching a search on name or SKU, variations resolved to their parent. */
+function avo_stock_search_ids($term) {
+    $store = WC_Data_Store::load('product');
+    $found = $store->search_products(wc_clean($term), '', true, true);
+    $ids = [];
+    foreach ($found as $id) {
+        $parent = wp_get_post_parent_id($id);
+        $ids[] = $parent ? (int) $parent : (int) $id;
+    }
+
+    return array_values(array_unique($ids));
+}
+
+function avo_stock_page_filters() {
+    $missing = isset($_GET['missing']) ? sanitize_key(wp_unslash($_GET['missing'])) : '';
+    $stock = isset($_GET['stock_status']) ? sanitize_key(wp_unslash($_GET['stock_status'])) : '';
+
+    return [
+        's'            => isset($_GET['s']) ? trim(sanitize_text_field(wp_unslash($_GET['s']))) : '',
+        'category'     => isset($_GET['product_cat']) ? sanitize_title(wp_unslash($_GET['product_cat'])) : '',
+        'stock_status' => in_array($stock, ['instock', 'outofstock', 'onbackorder'], true) ? $stock : '',
+        'missing'      => in_array($missing, ['sku', 'ean', 'any'], true) ? $missing : '',
+        'paged'        => max(1, absint($_GET['paged'] ?? 1)),
+    ];
+}
+
+function avo_stock_page_query($filters) {
+    $args = [
+        'post_type'      => 'product',
+        'post_status'    => ['publish', 'draft', 'pending', 'private', 'future'],
+        'posts_per_page' => AVO_STOCK_PER_PAGE,
+        'paged'          => $filters['paged'],
+        'orderby'        => 'title',
+        'order'          => 'ASC',
+    ];
+
+    $include = null;
+    $intersect = static function ($ids) use (&$include) {
+        $include = $include === null ? $ids : array_values(array_intersect($include, $ids));
+    };
+
+    if ($filters['s'] !== '') {
+        $intersect(avo_stock_search_ids($filters['s']));
+    }
+    if ($filters['missing'] === 'sku' || $filters['missing'] === 'any') {
+        $sku_ids = avo_stock_missing_identifier_ids('_sku');
+    }
+    if ($filters['missing'] === 'ean' || $filters['missing'] === 'any') {
+        $ean_ids = avo_stock_missing_identifier_ids(AVO_EAN_META_KEY);
+    }
+    if ($filters['missing'] === 'sku') {
+        $intersect($sku_ids);
+    } elseif ($filters['missing'] === 'ean') {
+        $intersect($ean_ids);
+    } elseif ($filters['missing'] === 'any') {
+        $intersect(array_values(array_unique(array_merge($sku_ids, $ean_ids))));
+    }
+    if ($include !== null) {
+        $args['post__in'] = $include ?: [0];
+    }
+
+    if ($filters['category'] !== '') {
+        $args['tax_query'] = [['taxonomy' => 'product_cat', 'field' => 'slug', 'terms' => $filters['category']]];
+    }
+    if ($filters['stock_status'] !== '') {
+        $args['meta_query'] = [['key' => '_stock_status', 'value' => $filters['stock_status']]];
+    }
+
+    return new WP_Query($args);
+}
+
+function avo_stock_status_badge($status) {
+    $labels = [
+        'instock'     => __('In stock', 'advanced-variable-options'),
+        'outofstock'  => __('Out of stock', 'advanced-variable-options'),
+        'onbackorder' => __('On backorder', 'advanced-variable-options'),
+    ];
+    $class = $status === 'outofstock' ? 'is-out-of-stock' : 'is-in-stock';
+
+    return '<span class="avo-stock-control__badge ' . esc_attr($class) . '">' . esc_html($labels[$status] ?? $status) . '</span>';
+}
+
+/** One SKU or EAN input for a product or variation, saved inline. */
+function avo_render_identifier_input($product_id, $field, $value) {
+    $label = $field === 'sku' ? __('SKU', 'advanced-variable-options') : __('EAN', 'advanced-variable-options');
+    printf(
+        '<span class="avo-identifier"><input type="text" class="avo-identifier__input%1$s" data-product-id="%2$d" data-field="%3$s" data-original="%4$s" value="%4$s" placeholder="%5$s" aria-label="%5$s" /><span class="avo-identifier__status" role="status"></span></span>',
+        $value === '' ? ' is-missing' : '',
+        (int) $product_id,
+        esc_attr($field),
+        esc_attr($value),
+        esc_attr($label)
+    );
+}
+
+/** SKU and EAN inputs side by side, used by the product screen. */
+function avo_render_identifier_inputs($product_id, $sku, $ean) {
+    avo_render_identifier_input($product_id, 'sku', $sku);
+    avo_render_identifier_input($product_id, 'ean', $ean);
+}
+
+function avo_render_stock_control_page() {
+    if (!current_user_can('edit_products')) {
+        wp_die(esc_html__('You are not allowed to access this page.', 'advanced-variable-options'));
+    }
+
+    $filters = avo_stock_page_filters();
+    $query = avo_stock_page_query($filters);
+    $can_delete = current_user_can('delete_products');
+    $base_url = admin_url('edit.php?post_type=product&page=' . AVO_STOCK_PAGE_SLUG);
+    $categories = get_terms(['taxonomy' => 'product_cat', 'hide_empty' => false]);
+    $missing_options = [
+        ''    => __('All products', 'advanced-variable-options'),
+        'sku' => __('No SKU', 'advanced-variable-options'),
+        'ean' => __('No EAN', 'advanced-variable-options'),
+        'any' => __('No SKU or no EAN', 'advanced-variable-options'),
+    ];
+    ?>
+    <div class="wrap avo-stock-page">
+        <h1 class="wp-heading-inline"><?php esc_html_e('Stock control', 'advanced-variable-options'); ?></h1>
+        <hr class="wp-header-end" />
+
+        <ul class="subsubsub">
+            <?php
+            $links = [];
+            foreach ($missing_options as $key => $label) {
+                $url = $key === '' ? $base_url : add_query_arg('missing', $key, $base_url);
+                $links[] = '<li><a href="' . esc_url($url) . '"' . ($filters['missing'] === $key ? ' class="current" aria-current="page"' : '') . '>' . esc_html($label) . '</a></li>';
+            }
+            echo implode(' | ', $links); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+            ?>
+        </ul>
+
+        <form method="get" class="avo-stock-page__filters">
+            <input type="hidden" name="post_type" value="product" />
+            <input type="hidden" name="page" value="<?php echo esc_attr(AVO_STOCK_PAGE_SLUG); ?>" />
+            <input type="hidden" name="missing" value="<?php echo esc_attr($filters['missing']); ?>" />
+            <input type="search" name="s" value="<?php echo esc_attr($filters['s']); ?>" placeholder="<?php esc_attr_e('Search by name or SKU', 'advanced-variable-options'); ?>" />
+            <select name="product_cat">
+                <option value=""><?php esc_html_e('All categories', 'advanced-variable-options'); ?></option>
+                <?php if (!is_wp_error($categories)) : foreach ($categories as $category) : ?>
+                    <option value="<?php echo esc_attr($category->slug); ?>" <?php selected($filters['category'], $category->slug); ?>><?php echo esc_html($category->name); ?></option>
+                <?php endforeach; endif; ?>
+            </select>
+            <select name="stock_status">
+                <option value=""><?php esc_html_e('All stock statuses', 'advanced-variable-options'); ?></option>
+                <option value="instock" <?php selected($filters['stock_status'], 'instock'); ?>><?php esc_html_e('In stock', 'advanced-variable-options'); ?></option>
+                <option value="outofstock" <?php selected($filters['stock_status'], 'outofstock'); ?>><?php esc_html_e('Out of stock', 'advanced-variable-options'); ?></option>
+                <option value="onbackorder" <?php selected($filters['stock_status'], 'onbackorder'); ?>><?php esc_html_e('On backorder', 'advanced-variable-options'); ?></option>
+            </select>
+            <button type="submit" class="button"><?php esc_html_e('Filter', 'advanced-variable-options'); ?></button>
+        </form>
+
+        <p class="avo-stock-page__bar">
+            <?php if ($can_delete) : ?>
+                <button type="button" class="button avo-stock-delete-selected" disabled><?php esc_html_e('Move selected to trash', 'advanced-variable-options'); ?></button>
+                <span class="avo-stock-delete-count" role="status"></span>
+            <?php endif; ?>
+            <span class="avo-stock-page__total"><?php
+                printf(esc_html(_n('%d product', '%d products', (int) $query->found_posts, 'advanced-variable-options')), (int) $query->found_posts);
+            ?></span>
+        </p>
+
+        <table class="widefat striped avo-stock-table">
+            <thead>
+                <tr>
+                    <td class="check-column"><?php if ($can_delete) : ?><input type="checkbox" class="avo-stock-check-all" aria-label="<?php esc_attr_e('Select all', 'advanced-variable-options'); ?>" /><?php endif; ?></td>
+                    <th><?php esc_html_e('Product', 'advanced-variable-options'); ?></th>
+                    <th><?php esc_html_e('SKU', 'advanced-variable-options'); ?></th>
+                    <th><?php esc_html_e('EAN', 'advanced-variable-options'); ?></th>
+                    <th><?php esc_html_e('Stock', 'advanced-variable-options'); ?></th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php if (!$query->have_posts()) : ?>
+                    <tr><td colspan="6"><?php esc_html_e('No products found.', 'advanced-variable-options'); ?></td></tr>
+                <?php endif; ?>
+                <?php foreach ($query->posts as $post) :
+                    $product = wc_get_product($post->ID);
+                    if (!$product) {
+                        continue;
+                    }
+                    $variations = $product->is_type('variable') ? avo_get_stock_control_variations($product) : [];
+                    $missing_sku = count(array_filter($variations, static fn($v) => $v['sku'] === ''));
+                    $missing_ean = count(array_filter($variations, static fn($v) => $v['ean'] === ''));
+                    ?>
+                    <tr class="avo-stock-row" data-product-id="<?php echo esc_attr($product->get_id()); ?>">
+                        <th class="check-column"><?php if ($can_delete && current_user_can('delete_post', $product->get_id())) : ?><input type="checkbox" class="avo-stock-check" value="<?php echo esc_attr($product->get_id()); ?>" aria-label="<?php echo esc_attr($product->get_name()); ?>" /><?php endif; ?></th>
+                        <td>
+                            <strong><a href="<?php echo esc_url(get_edit_post_link($product->get_id())); ?>"><?php echo esc_html($product->get_name() ?: '#' . $product->get_id()); ?></a></strong>
+                            <span class="avo-stock-row__meta">#<?php echo esc_html($product->get_id()); ?><?php echo $product->get_status() !== 'publish' ? ' &middot; ' . esc_html(get_post_status_object($product->get_status())->label ?? $product->get_status()) : ''; ?></span>
+                            <?php if ($variations) : ?>
+                                <?php $show_label = sprintf(_n('Show %d variation', 'Show %d variations', count($variations), 'advanced-variable-options'), count($variations)); ?>
+                                <button type="button" class="button-link avo-stock-expand" aria-expanded="false" data-show="<?php echo esc_attr($show_label); ?>" data-hide="<?php esc_attr_e('Hide variations', 'advanced-variable-options'); ?>"><?php echo esc_html($show_label); ?></button>
+                            <?php endif; ?>
+                            <?php if ($variations && ($missing_sku || $missing_ean)) : ?>
+                                <span class="avo-stock-row__warning" style="display:block"><?php
+                                    $notes = [];
+                                    if ($missing_sku) {
+                                        $notes[] = sprintf(_n('%d variation without SKU', '%d variations without SKU', $missing_sku, 'advanced-variable-options'), $missing_sku);
+                                    }
+                                    if ($missing_ean) {
+                                        $notes[] = sprintf(_n('%d variation without EAN', '%d variations without EAN', $missing_ean, 'advanced-variable-options'), $missing_ean);
+                                    }
+                                    echo esc_html(implode(', ', $notes));
+                                ?></span>
+                            <?php endif; ?>
+                        </td>
+                        <td><?php avo_render_identifier_input($product->get_id(), 'sku', (string) $product->get_sku('edit')); ?></td>
+                        <td><?php avo_render_identifier_input($product->get_id(), 'ean', (string) $product->get_global_unique_id('edit')); ?></td>
+                        <td><?php echo avo_stock_status_badge($product->get_stock_status()); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></td>
+                        <td class="avo-stock-row__actions">
+                            <a href="<?php echo esc_url(get_edit_post_link($product->get_id())); ?>"><?php esc_html_e('Edit', 'advanced-variable-options'); ?></a>
+                            <?php if ($can_delete && current_user_can('delete_post', $product->get_id())) : ?>
+                                | <button type="button" class="button-link button-link-delete avo-stock-delete-one" data-product-id="<?php echo esc_attr($product->get_id()); ?>"><?php esc_html_e('Move to trash', 'advanced-variable-options'); ?></button>
+                            <?php endif; ?>
+                        </td>
+                    </tr>
+                    <?php foreach ($variations as $variation) : ?>
+                        <tr class="avo-stock-variation" data-parent-id="<?php echo esc_attr($product->get_id()); ?>" hidden>
+                            <td></td>
+                            <td class="avo-stock-variation__name"><?php echo esc_html($variation['label']); ?> <span class="avo-stock-row__meta">#<?php echo esc_html($variation['id']); ?></span></td>
+                            <td><?php avo_render_identifier_input($variation['id'], 'sku', $variation['sku']); ?></td>
+                            <td><?php avo_render_identifier_input($variation['id'], 'ean', $variation['ean']); ?></td>
+                            <td><?php echo avo_stock_status_badge($variation['status']); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></td>
+                            <td></td>
+                        </tr>
+                    <?php endforeach; ?>
+                <?php endforeach; ?>
+            </tbody>
+        </table>
+
+        <?php
+        $pagination = paginate_links([
+            'base'      => add_query_arg('paged', '%#%', $base_url),
+            'format'    => '',
+            'current'   => $filters['paged'],
+            'total'     => max(1, (int) $query->max_num_pages),
+            'add_args'  => array_filter(['missing' => $filters['missing'], 's' => $filters['s'], 'product_cat' => $filters['category'], 'stock_status' => $filters['stock_status']]),
+        ]);
+        if ($pagination) {
+            echo '<div class="tablenav bottom"><div class="tablenav-pages">' . $pagination . '</div></div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+        }
+        ?>
+    </div>
+    <?php
+}
+
+/** Saves a SKU or EAN for a product or variation, with WooCommerce's own uniqueness checks. */
+add_action('wp_ajax_avo_save_identifier', function () {
+    check_ajax_referer('avo_stock_identifiers', 'nonce');
+
+    $id = absint($_POST['product_id'] ?? 0);
+    if (!$id || !current_user_can('edit_post', $id)) {
+        wp_send_json_error(['message' => __('You are not allowed to edit this product.', 'advanced-variable-options')], 403);
+    }
+
+    $product = wc_get_product($id);
+    $field = sanitize_key(wp_unslash($_POST['field'] ?? ''));
+    $value = trim(sanitize_text_field(wp_unslash($_POST['value'] ?? '')));
+    if (!$product || !in_array($field, ['sku', 'ean'], true)) {
+        wp_send_json_error(['message' => __('Product not found.', 'advanced-variable-options')], 404);
+    }
+
+    try {
+        if ($field === 'sku') {
+            $product->set_sku($value);
+        } else {
+            if ($value !== '' && !preg_match('/^[0-9\-]+$/', $value)) {
+                wp_send_json_error(['message' => __('The EAN can only contain digits.', 'advanced-variable-options')], 400);
+            }
+            if (!method_exists($product, 'set_global_unique_id')) {
+                wp_send_json_error(['message' => __('This WooCommerce version has no EAN field.', 'advanced-variable-options')], 400);
+            }
+            $product->set_global_unique_id($value);
+        }
+        $product->save();
+    } catch (WC_Data_Exception $e) {
+        $message = $e->getMessage();
+        $data = $e->getErrorData();
+        $owner = !empty($data['resource_id']) ? absint($data['resource_id']) : 0;
+        if ($owner) {
+            $message .= ' ' . sprintf(__('Already used by product #%d.', 'advanced-variable-options'), $owner);
+        }
+        wp_send_json_error(['message' => $message], 400);
+    }
+
+    wp_send_json_success(['value' => $value]);
+});
+
+/** Moves products to the trash. Variations cannot be deleted from here. */
+add_action('wp_ajax_avo_trash_products', function () {
+    check_ajax_referer('avo_stock_identifiers', 'nonce');
+
+    $ids = isset($_POST['product_ids']) ? array_map('absint', (array) wp_unslash($_POST['product_ids'])) : [];
+    $trashed = [];
+    foreach (array_filter(array_unique($ids)) as $id) {
+        if (get_post_type($id) !== 'product' || !current_user_can('delete_post', $id)) {
+            continue;
+        }
+        if (wp_trash_post($id)) {
+            $trashed[] = $id;
+        }
+    }
+
+    if (!$trashed) {
+        wp_send_json_error(['message' => __('No products were moved to the trash.', 'advanced-variable-options')], 400);
+    }
+
+    wp_send_json_success([
+        'trashed' => $trashed,
+        'message' => sprintf(_n('%d product moved to the trash.', '%d products moved to the trash.', count($trashed), 'advanced-variable-options'), count($trashed)),
+    ]);
+});

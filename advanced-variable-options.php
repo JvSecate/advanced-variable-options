@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Advanced Variable Options
  * Description: Attribute image and video galleries, image swatches, and size availability controls for WooCommerce variable products.
- * Version: 0.6.1
+ * Version: 0.7.0
  * Author: Jv Secate
  * Requires Plugins: woocommerce
  * Text Domain: advanced-variable-options
@@ -24,11 +24,12 @@ add_action('plugins_loaded', function () {
 }, 5);
 
 require_once __DIR__ . '/includes/unpriced-products.php';
+require_once __DIR__ . '/includes/stock-control-page.php';
 
 class AVO_Advanced_Variable_Options {
     const META_KEY = '_avo_attribute_galleries';
     const DEFAULTS_META_KEY = '_avo_default_attribute_options';
-    const VERSION = '0.6.1';
+    const VERSION = '0.7.0';
 
     public function __construct() {
         add_action('add_meta_boxes_product', [$this, 'add_product_metabox']);
@@ -124,6 +125,7 @@ class AVO_Advanced_Variable_Options {
                             <input type="checkbox" class="avo-stock-select" value="<?php echo esc_attr($variation['id']); ?>" />
                             <span class="avo-stock-control__name"><?php echo esc_html($variation['label']); ?></span>
                         </label>
+                        <?php avo_render_identifier_inputs($variation['id'], $variation['sku'], $variation['ean']); ?>
                         <span class="avo-stock-control__badge <?php echo $variation['in_stock'] ? 'is-in-stock' : 'is-out-of-stock'; ?>" data-in-stock="<?php echo $variation['in_stock'] ? '1' : '0'; ?>"><?php echo $variation['in_stock'] ? esc_html__('In stock', 'advanced-variable-options') : esc_html__('Out of stock', 'advanced-variable-options'); ?></span>
                     </li>
                 <?php endforeach; ?>
@@ -600,7 +602,7 @@ function avo_get_product_attribute_options($product) {
 
         if (!empty($options)) {
             $result[$clean_key] = [
-                'label'        => wc_attribute_label($attribute->get_name()),
+                'label'        => wc_attribute_label($attribute->get_name(), $product),
                 'is_variation' => $attribute->get_variation(),
                 'options'      => array_values($options),
             ];
@@ -630,7 +632,7 @@ function avo_get_stock_control_variations($product) {
             $clean_key = avo_clean_attribute_key($key);
             $value = sanitize_title($attribute_value);
             $text = avo_variation_label($clean_key, $value);
-            $attributes[$clean_key] = ['label' => wc_attribute_label($clean_key), 'value' => $value, 'text' => $text];
+            $attributes[$clean_key] = ['label' => avo_attribute_display_label($product, $clean_key), 'value' => $value, 'text' => $text];
             $parts[] = $text;
         }
 
@@ -639,6 +641,9 @@ function avo_get_stock_control_variations($product) {
             'label'      => $parts ? implode(' / ', $parts) : '#' . $variation->get_id(),
             'attributes' => $attributes,
             'in_stock'   => $variation->get_stock_status() !== 'outofstock',
+            'status'     => $variation->get_stock_status(),
+            'sku'        => (string) $variation->get_sku('edit'),
+            'ean'        => method_exists($variation, 'get_global_unique_id') ? (string) $variation->get_global_unique_id('edit') : '',
         ];
     }
 
@@ -751,7 +756,7 @@ function avo_get_attribute_option_variation_summary($product) {
             $clean_key = avo_clean_attribute_key($attribute_key);
             $value = sanitize_title($attribute_value);
             $attributes[$clean_key] = [
-                'label' => wc_attribute_label($clean_key),
+                'label' => avo_attribute_display_label($product, $clean_key),
                 'value' => $value,
                 'text'  => avo_variation_label($clean_key, $value),
             ];
@@ -1220,7 +1225,7 @@ function avo_render_product_option_swatches($product, $context = 'card') {
         return;
     }
     $classes = 'avo-product-swatches avo-product-swatches--' . sanitize_html_class($context);
-    $label = !empty($swatches[0]['attribute']) ? wc_attribute_label(avo_clean_attribute_key($swatches[0]['attribute'])) : __('Product options', 'advanced-variable-options');
+    $label = !empty($swatches[0]['attribute']) ? avo_attribute_display_label($product, $swatches[0]['attribute']) : __('Product options', 'advanced-variable-options');
     $selected_index = avo_get_selected_swatch_index($swatches, $context);
     echo '<div class="' . esc_attr($classes) . '" data-avo-label="' . esc_attr($label) . '" aria-label="' . esc_attr__('Product options', 'advanced-variable-options') . '">';
     foreach ($swatches as $index => $swatch) {

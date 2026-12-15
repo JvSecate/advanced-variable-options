@@ -11,6 +11,8 @@ A WordPress plugin for WooCommerce variable products that adds attribute image g
 - **Variation fallback images** - fall back to variation images when no attribute gallery is assigned
 - **Grouped gallery thumbnails** - gallery thumbnails include saved attribute images and expose attribute metadata for filtering
 - **Stock control** - a "Stock control" section on the product edit screen lists every variation with checkboxes; select variations (or a whole option such as one colour) and set them in or out of stock, or toggle all variations at once; sold-out swatches get the `is-out-of-stock` class
+- **Stock control page** - **Products > Stock control** lists every product (variable products expand to their variations) with inline SKU and EAN fields, filters for products with no SKU or no EAN, search by name or SKU, category and stock status filters, pagination, and single or bulk move to trash. SKU uniqueness uses WooCommerce's own check. The EAN is stored in WooCommerce's GTIN, UPC, EAN or ISBN field (`_global_unique_id`)
+- **Inline SKU and EAN on the product screen** - the product's Stock control section also edits each variation's SKU and EAN
 - **Size availability buttons** - render available/unavailable size buttons based on the selected visual option
 - **Attribute auto-detection** - detects visual attributes from saved galleries first, then common names like color, texture, material, or model
 - **Theme helpers** - exposes PHP render functions so custom themes can place swatches exactly where needed

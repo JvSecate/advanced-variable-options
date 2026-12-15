@@ -157,3 +157,121 @@ msgstr ""
 
 msgid "These products have no SKU, so they were set to private. Add a SKU and publish them again."
 msgstr ""
+
+msgid "%d selected"
+msgstr ""
+
+msgid "All categories"
+msgstr ""
+
+msgid "All products"
+msgstr ""
+
+msgid "All stock statuses"
+msgstr ""
+
+msgid "Already used by product #%d."
+msgstr ""
+
+msgid "EAN"
+msgstr ""
+
+msgid "Edit"
+msgstr ""
+
+msgid "Filter"
+msgstr ""
+
+msgid "Hide variations"
+msgstr ""
+
+msgid "Move selected to trash"
+msgstr ""
+
+msgid "Move the selected products to the trash?"
+msgstr ""
+
+msgid "Move this product to the trash?"
+msgstr ""
+
+msgid "Move to trash"
+msgstr ""
+
+msgid "No EAN"
+msgstr ""
+
+msgid "No SKU"
+msgstr ""
+
+msgid "No SKU or no EAN"
+msgstr ""
+
+msgid "No products found."
+msgstr ""
+
+msgid "No products were moved to the trash."
+msgstr ""
+
+msgid "On backorder"
+msgstr ""
+
+msgid "Product"
+msgstr ""
+
+msgid "Product not found."
+msgstr ""
+
+msgid "SKU"
+msgstr ""
+
+msgid "Saved"
+msgstr ""
+
+msgid "Saving..."
+msgstr ""
+
+msgid "Search by name or SKU"
+msgstr ""
+
+msgid "Select at least one product."
+msgstr ""
+
+msgid "Stock"
+msgstr ""
+
+msgid "The EAN can only contain digits."
+msgstr ""
+
+msgid "The change could not be saved. Reload the page and try again."
+msgstr ""
+
+msgid "This WooCommerce version has no EAN field."
+msgstr ""
+
+msgid "You are not allowed to access this page."
+msgstr ""
+
+msgid "%d product"
+msgid_plural "%d products"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Show %d variation"
+msgid_plural "Show %d variations"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "%d variation without SKU"
+msgid_plural "%d variations without SKU"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "%d variation without EAN"
+msgid_plural "%d variations without EAN"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "%d product moved to the trash."
+msgid_plural "%d products moved to the trash."
+msgstr[0] ""
+msgstr[1] ""

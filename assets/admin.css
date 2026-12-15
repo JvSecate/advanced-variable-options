@@ -261,3 +261,80 @@
   background: #fcf0f1;
   color: #b32d2e;
 }
+
+.avo-identifier {
+  display: inline-flex;
+  flex-direction: column;
+  margin-right: 8px;
+  vertical-align: top;
+}
+
+.avo-identifier__input {
+  width: 160px;
+}
+
+.avo-identifier__input.is-missing {
+  border-color: #dba617;
+}
+
+.avo-identifier__input.is-invalid {
+  border-color: #d63638;
+}
+
+.avo-identifier__status {
+  min-height: 16px;
+  font-size: 12px;
+  color: #1a7f37;
+}
+
+.avo-identifier__status.is-error {
+  max-width: 220px;
+  color: #b32d2e;
+}
+
+.avo-stock-page__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.avo-stock-page__bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.avo-stock-page__total {
+  margin-left: auto;
+}
+
+.avo-stock-table .check-column {
+  width: 2.2em;
+}
+
+.avo-stock-row__meta {
+  margin-left: 6px;
+  color: #646970;
+}
+
+.avo-stock-row__warning {
+  color: #996800;
+}
+
+.avo-stock-expand {
+  display: block;
+  margin-top: 4px;
+}
+
+.avo-stock-variation__name {
+  padding-left: 24px;
+}
+
+.avo-stock-variation {
+  background: #f6f7f7;
+}
+
+.avo-stock-control__row .avo-identifier__input {
+  width: 130px;
+}

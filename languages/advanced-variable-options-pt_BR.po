@@ -160,3 +160,121 @@ msgstr "Produto não publicado: SKU ausente."
 
 msgid "These products have no SKU, so they were set to private. Add a SKU and publish them again."
 msgstr "Estes produtos não têm SKU e foram definidos como privados. Informe o SKU e publique novamente."
+
+msgid "%d selected"
+msgstr "%d selecionado(s)"
+
+msgid "All categories"
+msgstr "Todas as categorias"
+
+msgid "All products"
+msgstr "Todos os produtos"
+
+msgid "All stock statuses"
+msgstr "Todos os status de estoque"
+
+msgid "Already used by product #%d."
+msgstr "Já utilizado pelo produto #%d."
+
+msgid "EAN"
+msgstr "EAN"
+
+msgid "Edit"
+msgstr "Editar"
+
+msgid "Filter"
+msgstr "Filtrar"
+
+msgid "Hide variations"
+msgstr "Ocultar variações"
+
+msgid "Move selected to trash"
+msgstr "Mover selecionados para a lixeira"
+
+msgid "Move the selected products to the trash?"
+msgstr "Mover os produtos selecionados para a lixeira?"
+
+msgid "Move this product to the trash?"
+msgstr "Mover este produto para a lixeira?"
+
+msgid "Move to trash"
+msgstr "Mover para a lixeira"
+
+msgid "No EAN"
+msgstr "Sem EAN"
+
+msgid "No SKU"
+msgstr "Sem SKU"
+
+msgid "No SKU or no EAN"
+msgstr "Sem SKU ou sem EAN"
+
+msgid "No products found."
+msgstr "Nenhum produto encontrado."
+
+msgid "No products were moved to the trash."
+msgstr "Nenhum produto foi movido para a lixeira."
+
+msgid "On backorder"
+msgstr "Em espera"
+
+msgid "Product"
+msgstr "Produto"
+
+msgid "Product not found."
+msgstr "Produto não encontrado."
+
+msgid "SKU"
+msgstr "SKU"
+
+msgid "Saved"
+msgstr "Salvo"
+
+msgid "Saving..."
+msgstr "Salvando..."
+
+msgid "Search by name or SKU"
+msgstr "Buscar por nome ou SKU"
+
+msgid "Select at least one product."
+msgstr "Selecione ao menos um produto."
+
+msgid "Stock"
+msgstr "Estoque"
+
+msgid "The EAN can only contain digits."
+msgstr "O EAN deve conter apenas números."
+
+msgid "The change could not be saved. Reload the page and try again."
+msgstr "Não foi possível salvar a alteração. Recarregue a página e tente novamente."
+
+msgid "This WooCommerce version has no EAN field."
+msgstr "Esta versão do WooCommerce não possui o campo EAN."
+
+msgid "You are not allowed to access this page."
+msgstr "Você não tem permissão para acessar esta página."
+
+msgid "%d product"
+msgid_plural "%d products"
+msgstr[0] "%d produto"
+msgstr[1] "%d produtos"
+
+msgid "Show %d variation"
+msgid_plural "Show %d variations"
+msgstr[0] "Mostrar %d variação"
+msgstr[1] "Mostrar %d variações"
+
+msgid "%d variation without SKU"
+msgid_plural "%d variations without SKU"
+msgstr[0] "%d variação sem SKU"
+msgstr[1] "%d variações sem SKU"
+
+msgid "%d variation without EAN"
+msgid_plural "%d variations without EAN"
+msgstr[0] "%d variação sem EAN"
+msgstr[1] "%d variações sem EAN"
+
+msgid "%d product moved to the trash."
+msgid_plural "%d products moved to the trash."
+msgstr[0] "%d produto movido para a lixeira."
+msgstr[1] "%d produtos movidos para a lixeira."
