@@ -65,7 +65,8 @@ function avo_structure_attribute_values($attribute) {
 }
 
 /** An existing term for this name, or a new one. */
-function avo_structure_resolve_term($taxonomy, $name) {
+function avo_structure_resolve_term($taxonomy, $name, &$is_new = false) {
+    $is_new = false;
     if (!taxonomy_exists($taxonomy)) {
         return new WP_Error('avo_taxonomy', __('The attribute could not be found.', 'advanced-variable-options'));
     }
@@ -75,15 +76,51 @@ function avo_structure_resolve_term($taxonomy, $name) {
         return $term;
     }
 
-    $created = wp_insert_term($name, $taxonomy);
-    if (is_wp_error($created)) {
-        $existing = $created->get_error_data('term_exists');
+    $inserted = wp_insert_term($name, $taxonomy);
+    if (is_wp_error($inserted)) {
+        $existing = $inserted->get_error_data('term_exists');
         $term = $existing ? get_term((int) $existing, $taxonomy) : null;
 
-        return $term && !is_wp_error($term) ? $term : $created;
+        return $term && !is_wp_error($term) ? $term : $inserted;
+    }
+    $is_new = true;
+
+    return get_term((int) $inserted['term_id'], $taxonomy);
+}
+
+/**
+ * A product moved from one global term to another: the new term takes over the old term's
+ * store-wide settings, without touching the old term that other products still use.
+ *
+ * Settings the new term already has are kept. A term created for this rename also receives
+ * a copy of the old term's meta (swatch colour or image, ordering).
+ */
+function avo_structure_inherit_term_settings($taxonomy, $old_term, $new_term, $is_new, $product_id) {
+    if (!$old_term instanceof WP_Term || !$new_term instanceof WP_Term) {
+        return;
     }
 
-    return get_term((int) $created['term_id'], $taxonomy);
+    if ($is_new) {
+        foreach ((array) get_term_meta($old_term->term_id) as $meta_key => $meta_values) {
+            if (metadata_exists('term', $new_term->term_id, $meta_key)) {
+                continue;
+            }
+            foreach ($meta_values as $meta_value) {
+                add_term_meta($new_term->term_id, $meta_key, maybe_unserialize($meta_value));
+            }
+        }
+    }
+
+    /**
+     * Fires after a product was moved from one global attribute term to another.
+     *
+     * @param string  $taxonomy   Attribute taxonomy.
+     * @param WP_Term $old_term   Term the product used.
+     * @param WP_Term $new_term   Term the product uses now.
+     * @param bool    $is_new     Whether the new term was created by this rename.
+     * @param int     $product_id Product ID.
+     */
+    do_action('avo_product_attribute_term_changed', $taxonomy, $old_term, $new_term, $is_new, $product_id);
 }
 
 /** Variations of a product keyed by ID, with their attributes normalised to clean key => slug. */
@@ -334,8 +371,10 @@ add_action('wp_ajax_avo_rename_option_value', function () {
 
     $old = $values[$old_slug];
     $options = $attribute->get_options();
+    $term = null;
+    $term_is_new = false;
     if ($attribute->is_taxonomy()) {
-        $term = avo_structure_resolve_term($attribute->get_name(), $name);
+        $term = avo_structure_resolve_term($attribute->get_name(), $name, $term_is_new);
         if (is_wp_error($term)) {
             wp_send_json_error(['message' => $term->get_error_message()], 400);
         }
@@ -361,7 +400,7 @@ add_action('wp_ajax_avo_rename_option_value', function () {
     }
 
     $count = 0;
-    avo_without_priced_enforcement(static function () use ($product, $stored_key, $attribute, $options, $clean_key, $old_slug, $new_slug, $new_raw, $product_id, &$count) {
+    avo_without_priced_enforcement(static function () use ($product, $stored_key, $attribute, $options, $clean_key, $old_slug, $new_slug, $new_raw, $product_id, $term, $term_is_new, $old, &$count) {
         $attribute->set_options($options);
         $attributes = $product->get_attributes();
         $attributes[$stored_key] = $attribute;
@@ -378,6 +417,9 @@ add_action('wp_ajax_avo_rename_option_value', function () {
             $count++;
         }
         avo_structure_migrate_option_meta($product_id, $clean_key, $old_slug, $new_slug, $new_raw);
+        if ($term) {
+            avo_structure_inherit_term_settings($attribute->get_name(), get_term($old['term_id'], $attribute->get_name()), $term, $term_is_new, $product_id);
+        }
     });
 
     avo_structure_respond($product_id, sprintf(_n('Renamed on %d variation.', 'Renamed on %d variations.', $count, 'advanced-variable-options'), $count));
