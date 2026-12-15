@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Advanced Variable Options
  * Description: Attribute image and video galleries, image swatches, and size availability controls for WooCommerce variable products.
- * Version: 0.10.2
+ * Version: 0.11.0
  * Author: Jv Secate
  * Requires Plugins: woocommerce
  * Text Domain: advanced-variable-options
@@ -26,11 +26,12 @@ add_action('plugins_loaded', function () {
 require_once __DIR__ . '/includes/unpriced-products.php';
 require_once __DIR__ . '/includes/stock-control-page.php';
 require_once __DIR__ . '/includes/variation-structure.php';
+require_once __DIR__ . '/includes/swatch-settings.php';
 
 class AVO_Advanced_Variable_Options {
     const META_KEY = '_avo_attribute_galleries';
     const DEFAULTS_META_KEY = '_avo_default_attribute_options';
-    const VERSION = '0.10.2';
+    const VERSION = '0.11.0';
 
     public function __construct() {
         add_action('add_meta_boxes_product', [$this, 'add_product_metabox']);
@@ -1201,8 +1202,8 @@ function avo_get_selected_swatch_index($swatches, $context) {
 }
 
 /** The card swatch that replaces a sold-out first option, or null when the first one is shown. */
-function avo_get_card_replacement_swatch($product) {
-    $swatches = avo_get_visual_variation_swatches($product, 'card');
+function avo_get_card_replacement_swatch($product, $args = []) {
+    $swatches = avo_get_visual_variation_swatches($product, 'card', $args);
     $index = avo_get_selected_swatch_index($swatches, 'card');
     return $index > 0 ? $swatches[$index] : null;
 }
@@ -1235,7 +1236,7 @@ function avo_get_selected_swatch_price_html($product) {
     return !empty($swatches[0]['price_html']) ? $swatches[0]['price_html'] : '';
 }
 
-function avo_get_visual_variation_swatches($product, $context = 'card') {
+function avo_get_visual_variation_swatches($product, $context = 'card', $args = []) {
     if (!$product instanceof WC_Product || !$product->is_type('variable')) {
         return [];
     }
@@ -1303,11 +1304,28 @@ function avo_get_visual_variation_swatches($product, $context = 'card') {
         });
     }
 
+    if (avo_swatch_setting('sold_out_last')) {
+        // Sold-out options go after the available ones; usort is stable, so the existing order is kept inside each group.
+        usort($items, function ($a, $b) {
+            return (empty($a['is_in_stock']) ? 1 : 0) <=> (empty($b['is_in_stock']) ? 1 : 0);
+        });
+    }
+
+    if (!empty($args['hide_sold_out']) && avo_swatch_setting('hide_sold_out_home')) {
+        $available = array_values(array_filter($items, function ($item) {
+            return !empty($item['is_in_stock']);
+        }));
+        // A product with every option sold out keeps all of them, so the card never loses its swatches.
+        if (!empty($available)) {
+            $items = $available;
+        }
+    }
+
     return $items;
 }
 
-function avo_render_product_option_swatches($product, $context = 'card') {
-    $swatches = avo_get_visual_variation_swatches($product, $context);
+function avo_render_product_option_swatches($product, $context = 'card', $args = []) {
+    $swatches = avo_get_visual_variation_swatches($product, $context, $args);
     if (empty($swatches)) {
         return;
     }

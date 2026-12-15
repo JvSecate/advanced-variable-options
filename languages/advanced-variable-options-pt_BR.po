@@ -447,3 +447,18 @@ msgstr "Remover valor"
 
 msgid "This product has no attribute marked \"Used for variations\". Open the product, add the attributes in the Attributes tab, tick \"Used for variations\" and save. Then come back here to add values and generate variations: %s"
 msgstr "Este produto não tem nenhum atributo marcado como \"Usado para variações\". Abra o produto, adicione os atributos na aba Atributos, marque \"Usado para variações\" e salve. Depois volte aqui para adicionar valores e gerar variações: %s"
+
+msgid "Swatch settings"
+msgstr "Configurações das amostras"
+
+msgid "Sold-out colors last"
+msgstr "Cores esgotadas por último"
+
+msgid "Show colors that are out of stock after the available ones, on the product page and on product listings."
+msgstr "Mostra as cores esgotadas depois das disponíveis, na página do produto e nas listagens de produtos."
+
+msgid "Hide sold-out colors on the home page"
+msgstr "Ocultar cores esgotadas na página inicial"
+
+msgid "Product cards on the home page only show colors that are in stock. A product with every color sold out keeps all of them."
+msgstr "Os cards de produto da página inicial mostram apenas as cores em estoque. Um produto com todas as cores esgotadas mantém todas elas."

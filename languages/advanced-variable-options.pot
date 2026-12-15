@@ -444,3 +444,18 @@ msgstr ""
 
 msgid "This product has no attribute marked \"Used for variations\". Open the product, add the attributes in the Attributes tab, tick \"Used for variations\" and save. Then come back here to add values and generate variations: %s"
 msgstr ""
+
+msgid "Swatch settings"
+msgstr ""
+
+msgid "Sold-out colors last"
+msgstr ""
+
+msgid "Show colors that are out of stock after the available ones, on the product page and on product listings."
+msgstr ""
+
+msgid "Hide sold-out colors on the home page"
+msgstr ""
+
+msgid "Product cards on the home page only show colors that are in stock. A product with every color sold out keeps all of them."
+msgstr ""
