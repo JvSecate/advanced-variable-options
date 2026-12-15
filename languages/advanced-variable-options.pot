@@ -321,3 +321,30 @@ msgid "%d product made private."
 msgid_plural "%d products made private."
 msgstr[0] ""
 msgstr[1] ""
+
+msgid "Select all variations"
+msgstr ""
+
+msgid "Set in stock"
+msgstr ""
+
+msgid "Set out of stock"
+msgstr ""
+
+msgid "Set the selected items out of stock?"
+msgstr ""
+
+msgid "%1$d of %2$d out of stock"
+msgid_plural "%1$d of %2$d out of stock"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "%d item set in stock."
+msgid_plural "%d items set in stock."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "%d item set out of stock."
+msgid_plural "%d items set out of stock."
+msgstr[0] ""
+msgstr[1] ""

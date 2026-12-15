@@ -324,3 +324,30 @@ msgid "%d product made private."
 msgid_plural "%d products made private."
 msgstr[0] "%d produto tornado privado."
 msgstr[1] "%d produtos tornados privados."
+
+msgid "Select all variations"
+msgstr "Selecionar todas as variações"
+
+msgid "Set in stock"
+msgstr "Marcar como em estoque"
+
+msgid "Set out of stock"
+msgstr "Marcar como esgotado"
+
+msgid "Set the selected items out of stock?"
+msgstr "Marcar os itens selecionados como esgotados?"
+
+msgid "%1$d of %2$d out of stock"
+msgid_plural "%1$d of %2$d out of stock"
+msgstr[0] "%1$d de %2$d esgotada"
+msgstr[1] "%1$d de %2$d esgotadas"
+
+msgid "%d item set in stock."
+msgid_plural "%d items set in stock."
+msgstr[0] "%d item marcado como em estoque."
+msgstr[1] "%d itens marcados como em estoque."
+
+msgid "%d item set out of stock."
+msgid_plural "%d items set out of stock."
+msgstr[0] "%d item marcado como esgotado."
+msgstr[1] "%d itens marcados como esgotados."

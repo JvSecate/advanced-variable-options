@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Advanced Variable Options
  * Description: Attribute image and video galleries, image swatches, and size availability controls for WooCommerce variable products.
- * Version: 0.8.1
+ * Version: 0.9.0
  * Author: Jv Secate
  * Requires Plugins: woocommerce
  * Text Domain: advanced-variable-options
@@ -29,7 +29,7 @@ require_once __DIR__ . '/includes/stock-control-page.php';
 class AVO_Advanced_Variable_Options {
     const META_KEY = '_avo_attribute_galleries';
     const DEFAULTS_META_KEY = '_avo_default_attribute_options';
-    const VERSION = '0.8.1';
+    const VERSION = '0.9.0';
 
     public function __construct() {
         add_action('add_meta_boxes_product', [$this, 'add_product_metabox']);
@@ -615,9 +615,9 @@ function avo_get_product_attribute_options($product) {
 /**
  * Variations of a product with their attribute values and stock status, for the stock control section.
  */
-function avo_get_stock_control_variations($product) {
+function avo_get_stock_control_variations($product, $variation_ids = null) {
     $rows = [];
-    foreach ($product->get_children() as $variation_id) {
+    foreach (($variation_ids === null ? $product->get_children() : $variation_ids) as $variation_id) {
         $variation = wc_get_product($variation_id);
         if (!$variation instanceof WC_Product_Variation) {
             continue;
@@ -662,6 +662,41 @@ function avo_all_variations_out_of_stock($product) {
 }
 
 /**
+ * Sets one simple product or variation in or out of stock. Does not sync the parent.
+ */
+function avo_apply_stock_status_to_product($product, $status) {
+    if (!$product instanceof WC_Product || !in_array($status, ['instock', 'outofstock'], true)) {
+        return false;
+    }
+
+    if ($status === 'outofstock') {
+        // Stock shared with the parent has to become the variation's own, or the other variations would be emptied too.
+        if ($product->get_manage_stock()) {
+            $product->set_manage_stock(true);
+            $product->set_stock_quantity(0);
+            $product->set_backorders('no');
+        }
+        $product->set_stock_status('outofstock');
+    } else {
+        // A managed quantity of zero would turn the status back to out of stock on save.
+        if ($product->get_manage_stock() && (float) $product->get_stock_quantity() <= 0) {
+            $product->set_manage_stock(false);
+            $product->set_stock_quantity(null);
+        }
+        $product->set_stock_status('instock');
+    }
+    $product->save();
+
+    return true;
+}
+
+/** Re-syncs the stock status of a variable product after its variations changed. */
+function avo_sync_variable_stock($product_id) {
+    WC_Product_Variable::sync($product_id);
+    wc_delete_product_transients($product_id);
+}
+
+/**
  * Sets the given variations of a product in or out of stock and syncs the parent's stock status.
  *
  * @return int[] IDs of the variations updated.
@@ -673,37 +708,59 @@ function avo_set_variations_stock_status($product, $variation_ids, $status) {
 
     $updated = [];
     foreach (array_intersect($product->get_children(), array_map('absint', $variation_ids)) as $variation_id) {
-        $variation = wc_get_product($variation_id);
-        if (!$variation instanceof WC_Product_Variation) {
-            continue;
+        if (avo_apply_stock_status_to_product(wc_get_product($variation_id), $status)) {
+            $updated[] = $variation_id;
         }
-
-        if ($status === 'outofstock') {
-            // Stock shared with the parent has to become the variation's own, or the other variations would be emptied too.
-            if ($variation->get_manage_stock()) {
-                $variation->set_manage_stock(true);
-                $variation->set_stock_quantity(0);
-                $variation->set_backorders('no');
-            }
-            $variation->set_stock_status('outofstock');
-        } else {
-            // A managed quantity of zero would turn the status back to out of stock on save.
-            if ($variation->get_manage_stock() && (float) $variation->get_stock_quantity() <= 0) {
-                $variation->set_manage_stock(false);
-                $variation->set_stock_quantity(null);
-            }
-            $variation->set_stock_status('instock');
-        }
-        $variation->save();
-        $updated[] = $variation_id;
     }
 
     if ($updated) {
-        WC_Product_Variable::sync($product->get_id());
-        wc_delete_product_transients($product->get_id());
+        avo_sync_variable_stock($product->get_id());
     }
 
     return $updated;
+}
+
+/**
+ * Sets a mix of simple products, variations and variable products in or out of stock. A variable product
+ * stands for all of its variations. Items the current user cannot edit are skipped.
+ *
+ * @return array{items: int[], products: int[]} Leaf IDs updated, and the product rows they belong to.
+ */
+function avo_set_stock_status_bulk($ids, $status) {
+    $queue = [];
+    foreach (array_unique(array_filter(array_map('absint', $ids))) as $id) {
+        $type = get_post_type($id);
+        $owner = $type === 'product_variation' ? (int) wp_get_post_parent_id($id) : $id;
+        if (!in_array($type, ['product', 'product_variation'], true) || !$owner || !current_user_can('edit_post', $owner)) {
+            continue;
+        }
+        $product = wc_get_product($id);
+        if ($product && $product->is_type('variable')) {
+            foreach ($product->get_children() as $child_id) {
+                $queue[$child_id] = $owner;
+            }
+        } elseif ($product) {
+            $queue[$id] = $owner;
+        }
+    }
+
+    $items = [];
+    $products = [];
+    foreach ($queue as $leaf_id => $owner) {
+        if (avo_apply_stock_status_to_product(wc_get_product($leaf_id), $status)) {
+            $items[] = $leaf_id;
+            $products[$owner] = $owner;
+        }
+    }
+
+    foreach ($products as $product_id) {
+        $product = wc_get_product($product_id);
+        if ($product && $product->is_type('variable')) {
+            avo_sync_variable_stock($product_id);
+        }
+    }
+
+    return ['items' => $items, 'products' => array_values($products)];
 }
 
 function avo_get_attribute_galleries($product_id) {

@@ -364,3 +364,19 @@
 .avo-stock-page__notice {
   margin: 8px 0;
 }
+
+.avo-stock-control__badge.is-partial {
+  background: #fef8ee;
+  color: #996800;
+}
+
+.avo-stock-options fieldset {
+  display: inline-block;
+  vertical-align: top;
+  margin: 0 8px 4px 0;
+}
+
+.avo-stock-row__stock .avo-stock-toggle-product,
+.avo-stock-variation .avo-stock-toggle-leaf {
+  margin-left: 6px;
+}
