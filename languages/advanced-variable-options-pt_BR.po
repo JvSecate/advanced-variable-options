@@ -278,3 +278,49 @@ msgid "%d product moved to the trash."
 msgid_plural "%d products moved to the trash."
 msgstr[0] "%d produto movido para a lixeira."
 msgstr[1] "%d produtos movidos para a lixeira."
+
+msgid "%s: no SKU. Add a SKU before making the product public."
+msgstr "%s: sem SKU. Adicione um SKU antes de tornar o produto público."
+
+msgid "%s: the status could not be changed."
+msgstr "%s: não foi possível alterar o status."
+
+msgid "%s: you are not allowed to change this product."
+msgstr "%s: você não tem permissão para alterar este produto."
+
+msgid "%s: zero or missing price. Set a price before making the product public."
+msgstr "%s: preço zerado ou ausente. Defina um preço antes de tornar o produto público."
+
+msgid "Make private"
+msgstr "Tornar privado"
+
+msgid "Make public"
+msgstr "Tornar público"
+
+msgid "Make selected private"
+msgstr "Tornar selecionados privados"
+
+msgid "Make selected public"
+msgstr "Tornar selecionados públicos"
+
+msgid "Make the selected products private? They will no longer be visible in the store."
+msgstr "Tornar os produtos selecionados privados? Eles deixarão de ser exibidos na loja."
+
+msgid "Make this product private? It will no longer be visible in the store."
+msgstr "Tornar este produto privado? Ele deixará de ser exibido na loja."
+
+msgid "These products were not changed:"
+msgstr "Estes produtos não foram alterados:"
+
+msgid "Visibility"
+msgstr "Visibilidade"
+
+msgid "%d product made public."
+msgid_plural "%d products made public."
+msgstr[0] "%d produto tornado público."
+msgstr[1] "%d produtos tornados públicos."
+
+msgid "%d product made private."
+msgid_plural "%d products made private."
+msgstr[0] "%d produto tornado privado."
+msgstr[1] "%d produtos tornados privados."

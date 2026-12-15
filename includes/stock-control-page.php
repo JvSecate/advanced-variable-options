@@ -46,6 +46,11 @@ add_action('admin_enqueue_scripts', function ($hook) {
         'confirmOne'    => __('Move this product to the trash?', 'advanced-variable-options'),
         'noSelection'   => __('Select at least one product.', 'advanced-variable-options'),
         'selected'      => __('%d selected', 'advanced-variable-options'),
+        'makePublic'    => __('Make public', 'advanced-variable-options'),
+        'makePrivate'   => __('Make private', 'advanced-variable-options'),
+        'confirmPrivate' => __('Make the selected products private? They will no longer be visible in the store.', 'advanced-variable-options'),
+        'confirmPrivateOne' => __('Make this product private? It will no longer be visible in the store.', 'advanced-variable-options'),
+        'notUpdated'    => __('These products were not changed:', 'advanced-variable-options'),
     ]);
 });
 
@@ -161,6 +166,21 @@ function avo_stock_page_query($filters) {
     return new WP_Query($args);
 }
 
+/** Label and class for the publication status shown in a row. */
+function avo_stock_publication_status($status) {
+    $object = get_post_status_object($status);
+
+    return [
+        'label' => $object ? $object->label : $status,
+        'class' => $status === 'publish' ? 'is-published' : ($status === 'private' ? 'is-private' : 'is-draft'),
+    ];
+}
+
+function avo_render_publication_badge($status) {
+    $info = avo_stock_publication_status($status);
+    echo '<span class="avo-stock-publication ' . esc_attr($info['class']) . '">' . esc_html($info['label']) . '</span>';
+}
+
 function avo_stock_status_badge($status) {
     $labels = [
         'instock'     => __('In stock', 'advanced-variable-options'),
@@ -244,6 +264,10 @@ function avo_render_stock_control_page() {
         </form>
 
         <p class="avo-stock-page__bar">
+            <?php if (current_user_can('publish_products')) : ?>
+                <button type="button" class="button avo-stock-visibility-selected" data-target="publish" disabled><?php esc_html_e('Make selected public', 'advanced-variable-options'); ?></button>
+                <button type="button" class="button avo-stock-visibility-selected" data-target="private" disabled><?php esc_html_e('Make selected private', 'advanced-variable-options'); ?></button>
+            <?php endif; ?>
             <?php if ($can_delete) : ?>
                 <button type="button" class="button avo-stock-delete-selected" disabled><?php esc_html_e('Move selected to trash', 'advanced-variable-options'); ?></button>
                 <span class="avo-stock-delete-count" role="status"></span>
@@ -253,6 +277,8 @@ function avo_render_stock_control_page() {
             ?></span>
         </p>
 
+        <div class="notice notice-error inline avo-stock-page__notice" hidden></div>
+
         <table class="widefat striped avo-stock-table">
             <thead>
                 <tr>
@@ -261,12 +287,13 @@ function avo_render_stock_control_page() {
                     <th><?php esc_html_e('SKU', 'advanced-variable-options'); ?></th>
                     <th><?php esc_html_e('EAN', 'advanced-variable-options'); ?></th>
                     <th><?php esc_html_e('Stock', 'advanced-variable-options'); ?></th>
+                    <th><?php esc_html_e('Visibility', 'advanced-variable-options'); ?></th>
                     <th></th>
                 </tr>
             </thead>
             <tbody>
                 <?php if (!$query->have_posts()) : ?>
-                    <tr><td colspan="6"><?php esc_html_e('No products found.', 'advanced-variable-options'); ?></td></tr>
+                    <tr><td colspan="7"><?php esc_html_e('No products found.', 'advanced-variable-options'); ?></td></tr>
                 <?php endif; ?>
                 <?php foreach ($query->posts as $post) :
                     $product = wc_get_product($post->ID);
@@ -302,8 +329,12 @@ function avo_render_stock_control_page() {
                         <td><?php avo_render_identifier_input($product->get_id(), 'sku', (string) $product->get_sku('edit')); ?></td>
                         <td><?php avo_render_identifier_input($product->get_id(), 'ean', (string) $product->get_global_unique_id('edit')); ?></td>
                         <td><?php echo avo_stock_status_badge($product->get_stock_status()); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></td>
+                        <td class="avo-stock-row__status"><?php avo_render_publication_badge($product->get_status()); ?></td>
                         <td class="avo-stock-row__actions">
                             <a href="<?php echo esc_url(get_edit_post_link($product->get_id())); ?>"><?php esc_html_e('Edit', 'advanced-variable-options'); ?></a>
+                            <?php if (current_user_can('publish_post', $product->get_id())) : ?>
+                                | <button type="button" class="button-link avo-stock-visibility-one" data-product-id="<?php echo esc_attr($product->get_id()); ?>" data-target="<?php echo $product->get_status() === 'publish' ? 'private' : 'publish'; ?>"><?php echo $product->get_status() === 'publish' ? esc_html__('Make private', 'advanced-variable-options') : esc_html__('Make public', 'advanced-variable-options'); ?></button>
+                            <?php endif; ?>
                             <?php if ($can_delete && current_user_can('delete_post', $product->get_id())) : ?>
                                 | <button type="button" class="button-link button-link-delete avo-stock-delete-one" data-product-id="<?php echo esc_attr($product->get_id()); ?>"><?php esc_html_e('Move to trash', 'advanced-variable-options'); ?></button>
                             <?php endif; ?>
@@ -316,6 +347,7 @@ function avo_render_stock_control_page() {
                             <td><?php avo_render_identifier_input($variation['id'], 'sku', $variation['sku']); ?></td>
                             <td><?php avo_render_identifier_input($variation['id'], 'ean', $variation['ean']); ?></td>
                             <td><?php echo avo_stock_status_badge($variation['status']); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></td>
+                            <td></td>
                             <td></td>
                         </tr>
                     <?php endforeach; ?>
@@ -378,7 +410,16 @@ add_action('wp_ajax_avo_save_identifier', function () {
         wp_send_json_error(['message' => $message], 400);
     }
 
-    wp_send_json_success(['value' => $value]);
+    $parent_id = $product instanceof WC_Product_Variation ? $product->get_parent_id() : $product->get_id();
+    $status = get_post_status($parent_id);
+    $info = avo_stock_publication_status($status);
+    wp_send_json_success([
+        'value'       => $value,
+        'parentId'    => $parent_id,
+        'status'      => $status,
+        'statusLabel' => $info['label'],
+        'statusClass' => $info['class'],
+    ]);
 });
 
 /** Moves products to the trash. Variations cannot be deleted from here. */
@@ -403,5 +444,63 @@ add_action('wp_ajax_avo_trash_products', function () {
     wp_send_json_success([
         'trashed' => $trashed,
         'message' => sprintf(_n('%d product moved to the trash.', '%d products moved to the trash.', count($trashed), 'advanced-variable-options'), count($trashed)),
+    ]);
+});
+
+/**
+ * Makes products public or private. Going public reuses the SKU and price checks of the unpriced-products
+ * safeguard, so a product that would be made private again on save is refused with the reason.
+ */
+add_action('wp_ajax_avo_set_products_visibility', function () {
+    check_ajax_referer('avo_stock_identifiers', 'nonce');
+
+    $target = sanitize_key(wp_unslash($_POST['target'] ?? ''));
+    $ids = isset($_POST['product_ids']) ? array_map('absint', (array) wp_unslash($_POST['product_ids'])) : [];
+    if (!in_array($target, ['publish', 'private'], true) || !$ids) {
+        wp_send_json_error(['message' => __('Select at least one product.', 'advanced-variable-options')], 400);
+    }
+
+    $results = [];
+    foreach (array_filter(array_unique($ids)) as $id) {
+        $name = get_the_title($id) ?: '#' . $id;
+        $result = ['id' => $id, 'name' => $name, 'ok' => false, 'message' => ''];
+
+        if (get_post_type($id) !== 'product' || !current_user_can('publish_post', $id)) {
+            $result['message'] = sprintf(__('%s: you are not allowed to change this product.', 'advanced-variable-options'), $name);
+            $results[] = $result;
+            continue;
+        }
+
+        $product = wc_get_product($id);
+        if ($target === 'publish' && $product) {
+            if (function_exists('avo_product_is_missing_sku') && avo_product_is_missing_sku($product)) {
+                $result['message'] = sprintf(__('%s: no SKU. Add a SKU before making the product public.', 'advanced-variable-options'), $name);
+            } elseif (function_exists('avo_product_is_unpriced') && avo_product_is_unpriced($product)) {
+                $result['message'] = sprintf(__('%s: zero or missing price. Set a price before making the product public.', 'advanced-variable-options'), $name);
+            }
+        }
+
+        if ($result['message'] === '') {
+            wp_update_post(['ID' => $id, 'post_status' => $target]);
+            // An editor's choice, so the automatic re-publish no longer applies.
+            delete_post_meta($id, '_avo_auto_private');
+            $result['ok'] = get_post_status($id) === $target;
+            if (!$result['ok']) {
+                $result['message'] = sprintf(__('%s: the status could not be changed.', 'advanced-variable-options'), $name);
+            }
+        }
+
+        $status = get_post_status($id);
+        $info = avo_stock_publication_status($status);
+        $result += ['status' => $status, 'statusLabel' => $info['label'], 'statusClass' => $info['class']];
+        $results[] = $result;
+    }
+
+    $done = count(array_filter(wp_list_pluck($results, 'ok')));
+    wp_send_json_success([
+        'results' => $results,
+        'message' => $target === 'publish'
+            ? sprintf(_n('%d product made public.', '%d products made public.', $done, 'advanced-variable-options'), $done)
+            : sprintf(_n('%d product made private.', '%d products made private.', $done, 'advanced-variable-options'), $done),
     ]);
 });

@@ -275,3 +275,49 @@ msgid "%d product moved to the trash."
 msgid_plural "%d products moved to the trash."
 msgstr[0] ""
 msgstr[1] ""
+
+msgid "%s: no SKU. Add a SKU before making the product public."
+msgstr ""
+
+msgid "%s: the status could not be changed."
+msgstr ""
+
+msgid "%s: you are not allowed to change this product."
+msgstr ""
+
+msgid "%s: zero or missing price. Set a price before making the product public."
+msgstr ""
+
+msgid "Make private"
+msgstr ""
+
+msgid "Make public"
+msgstr ""
+
+msgid "Make selected private"
+msgstr ""
+
+msgid "Make selected public"
+msgstr ""
+
+msgid "Make the selected products private? They will no longer be visible in the store."
+msgstr ""
+
+msgid "Make this product private? It will no longer be visible in the store."
+msgstr ""
+
+msgid "These products were not changed:"
+msgstr ""
+
+msgid "Visibility"
+msgstr ""
+
+msgid "%d product made public."
+msgid_plural "%d products made public."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "%d product made private."
+msgid_plural "%d products made private."
+msgstr[0] ""
+msgstr[1] ""

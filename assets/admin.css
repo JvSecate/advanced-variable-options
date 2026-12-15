@@ -338,3 +338,29 @@
 .avo-stock-control__row .avo-identifier__input {
   width: 130px;
 }
+
+.avo-stock-publication {
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.avo-stock-publication.is-published {
+  background: #edfaef;
+  color: #1a7f37;
+}
+
+.avo-stock-publication.is-private {
+  background: #fcf0f1;
+  color: #b32d2e;
+}
+
+.avo-stock-publication.is-draft {
+  background: #f0f0f1;
+  color: #50575e;
+}
+
+.avo-stock-page__notice {
+  margin: 8px 0;
+}
