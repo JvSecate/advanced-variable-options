@@ -380,3 +380,18 @@
 .avo-stock-variation .avo-stock-toggle-leaf {
   margin-left: 6px;
 }
+
+.avo-stock-option-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.avo-stock-structure {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid #dcdcde;
+}

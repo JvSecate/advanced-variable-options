@@ -222,6 +222,97 @@ jQuery(function ($) {
     setVisibility([$(this).attr('data-product-id')], $(this).attr('data-target'), settings.confirmPrivateOne);
   });
 
+  // Per-product structure: add a value and generate variations, rename a value, delete a value.
+  const showNotice = (lines, type) => {
+    notice.removeClass('notice-error notice-warning').addClass(type === 'error' ? 'notice-error' : 'notice-warning').empty();
+    if (!lines.length) {
+      notice.prop('hidden', true);
+      return;
+    }
+    const list = $('<ul />').appendTo(notice);
+    lines.forEach((text) => $('<li />').text(text).appendTo(list));
+    notice.prop('hidden', false);
+  };
+
+  const replaceProductRows = (productId, html) => {
+    const oldRow = page.find('.avo-stock-row[data-product-id="' + productId + '"]');
+    const expanded = oldRow.find('.avo-stock-expand').attr('aria-expanded') === 'true';
+    const rows = $($.parseHTML($.trim(html)));
+    oldRow.before(rows);
+    oldRow.remove();
+    page.find('.avo-stock-variation[data-parent-id="' + productId + '"]').not(rows).remove();
+    if (expanded) {
+      rows.filter('.avo-stock-row').find('.avo-stock-expand').trigger('click');
+    }
+    syncSelection();
+  };
+
+  const structure = (data, scope) => {
+    const buttons = page.find('button');
+    buttons.prop('disabled', true);
+    showNotice([], 'warning');
+    $.post(settings.ajaxUrl, $.extend({ nonce: settings.nonce }, data))
+      .done((response) => {
+        if (!response?.success) {
+          throw response;
+        }
+        replaceProductRows(response.data.productId, response.data.html);
+        page.find('.avo-stock-delete-count').text(response.data.message);
+        showNotice(response.data.notices || [], 'warning');
+      })
+      .fail((xhr) => showNotice([xhr?.responseJSON?.data?.message || settings.error], 'error'))
+      .always(() => {
+        page.find('button').prop('disabled', false);
+        syncSelection();
+      });
+  };
+
+  page.on('click', '.avo-structure-add', function () {
+    const box = $(this).closest('.avo-stock-structure');
+    const value = $.trim(box.find('.avo-structure-new').val());
+    if (!value) {
+      window.alert(settings.enterValue);
+      return;
+    }
+    structure({
+      action: 'avo_add_option_value',
+      product_id: box.attr('data-product-id'),
+      attribute: box.find('.avo-structure-attribute').val(),
+      value,
+    });
+  });
+
+  page.on('click', '.avo-structure-rename', function () {
+    const button = $(this);
+    const name = window.prompt(settings.renamePrompt.replace('%s', button.attr('data-label')), button.attr('data-label'));
+    if (name === null || $.trim(name) === '') {
+      return;
+    }
+    structure({
+      action: 'avo_rename_option_value',
+      product_id: button.closest('.avo-stock-options').attr('data-parent-id'),
+      attribute: button.attr('data-attribute'),
+      value: button.attr('data-value'),
+      new_value: $.trim(name),
+    });
+  });
+
+  page.on('click', '.avo-structure-delete', function () {
+    const button = $(this);
+    const parentId = button.closest('.avo-stock-options').attr('data-parent-id');
+    const token = button.attr('data-attribute') + '=' + button.attr('data-value');
+    const count = variationRows(parentId).filter((_i, row) => ($(row).data('tokens') || []).includes(token)).length;
+    if (!window.confirm(settings.confirmDeleteValue.replace('%1$s', button.attr('data-label')).replace('%2$d', count))) {
+      return;
+    }
+    structure({
+      action: 'avo_delete_option_value',
+      product_id: parentId,
+      attribute: button.attr('data-attribute'),
+      value: button.attr('data-value'),
+    });
+  });
+
   // Deletion.
   const trash = (ids, message) => {
     if (!ids.length) {

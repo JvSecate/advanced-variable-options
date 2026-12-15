@@ -351,3 +351,81 @@ msgid "%d item set out of stock."
 msgid_plural "%d items set out of stock."
 msgstr[0] "%d item marcado como esgotado."
 msgstr[1] "%d itens marcados como esgotados."
+
+msgid "\"%s\" already exists on this product."
+msgstr "\"%s\" já existe neste produto."
+
+msgid "\"%s\" already exists on this product. Delete or keep one of them instead of renaming."
+msgstr "\"%s\" já existe neste produto. Exclua ou mantenha um dos dois em vez de renomear."
+
+msgid "Add value and generate variations"
+msgstr "Adicionar valor e gerar variações"
+
+msgid "Attribute"
+msgstr "Atributo"
+
+msgid "Delete variations"
+msgstr "Excluir variações"
+
+msgid "Enter the new name."
+msgstr "Informe o novo nome."
+
+msgid "Enter the new value."
+msgstr "Informe o novo valor."
+
+msgid "New name for \"%s\" on this product only:"
+msgstr "Novo nome para \"%s\" somente neste produto:"
+
+msgid "New value"
+msgstr "Novo valor"
+
+msgid "Permanently delete the %2$d variations that use \"%1$s\"? The value is also removed from this product. This cannot be undone."
+msgstr "Excluir permanentemente as %2$d variações que usam \"%1$s\"? O valor também será removido deste produto. Esta ação não pode ser desfeita."
+
+msgid "Rename"
+msgstr "Renomear"
+
+msgid "That value was not found on this product."
+msgstr "Esse valor não foi encontrado neste produto."
+
+msgid "The attribute could not be found."
+msgstr "Não foi possível encontrar o atributo."
+
+msgid "The name is the same as before."
+msgstr "O nome é igual ao anterior."
+
+msgid "The new variations have no SKU. Add one to each so the product can stay public."
+msgstr "As novas variações não têm SKU. Adicione um SKU a cada uma para que o produto possa continuar público."
+
+msgid "The product was made private because %s. Fix it and make the product public again."
+msgstr "O produto foi tornado privado porque %s. Corrija e torne o produto público novamente."
+
+msgid "There was no variation to copy the price from, so the new variations have no price."
+msgstr "Não havia variação da qual copiar o preço, então as novas variações estão sem preço."
+
+msgid "This is the only value of the attribute, so it cannot be removed."
+msgstr "Este é o único valor do atributo, por isso não pode ser removido."
+
+msgid "This would create %1$d variations, more than the limit of %2$d. Use the WooCommerce variations tab for this."
+msgstr "Isso criaria %1$d variações, mais que o limite de %2$d. Use a aba de variações do WooCommerce para isso."
+
+msgid "a SKU is missing"
+msgstr "falta um SKU"
+
+msgid "a price is zero or missing"
+msgstr "um preço está zerado ou ausente"
+
+msgid "%d variation created."
+msgid_plural "%d variations created."
+msgstr[0] "%d variação criada."
+msgstr[1] "%d variações criadas."
+
+msgid "Renamed on %d variation."
+msgid_plural "Renamed on %d variations."
+msgstr[0] "Renomeado em %d variação."
+msgstr[1] "Renomeado em %d variações."
+
+msgid "%d variation deleted."
+msgid_plural "%d variations deleted."
+msgstr[0] "%d variação excluída."
+msgstr[1] "%d variações excluídas."
