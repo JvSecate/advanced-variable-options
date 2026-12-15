@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Advanced Variable Options
  * Description: Attribute image and video galleries, image swatches, and size availability controls for WooCommerce variable products.
- * Version: 0.9.0
+ * Version: 0.9.1
  * Author: Jv Secate
  * Requires Plugins: woocommerce
  * Text Domain: advanced-variable-options
@@ -29,7 +29,7 @@ require_once __DIR__ . '/includes/stock-control-page.php';
 class AVO_Advanced_Variable_Options {
     const META_KEY = '_avo_attribute_galleries';
     const DEFAULTS_META_KEY = '_avo_default_attribute_options';
-    const VERSION = '0.9.0';
+    const VERSION = '0.9.1';
 
     public function __construct() {
         add_action('add_meta_boxes_product', [$this, 'add_product_metabox']);
@@ -543,15 +543,26 @@ function avo_attribute_search_text($attribute_key) {
 }
 
 function avo_variation_label($attribute_key, $value, $fallback = '') {
+    static $terms = [];
+
     $value = (string) $value;
     if ($value === '') {
         return $fallback ?: __('Product option', 'advanced-variable-options');
     }
     $taxonomy = avo_clean_attribute_key($attribute_key);
     if (taxonomy_exists($taxonomy)) {
-        $term = get_term_by('slug', $value, $taxonomy);
-        if ($term && !is_wp_error($term)) {
-            return $term->name;
+        // One query per taxonomy for the whole request, instead of one per value.
+        if (!isset($terms[$taxonomy])) {
+            $terms[$taxonomy] = [];
+            $all = get_terms(['taxonomy' => $taxonomy, 'hide_empty' => false]);
+            if (!is_wp_error($all)) {
+                foreach ($all as $term) {
+                    $terms[$taxonomy][$term->slug] = $term->name;
+                }
+            }
+        }
+        if (isset($terms[$taxonomy][$value])) {
+            return $terms[$taxonomy][$value];
         }
     }
     return ucwords(str_replace(['-', '_'], ' ', $value));
@@ -685,15 +696,19 @@ function avo_apply_stock_status_to_product($product, $status) {
         }
         $product->set_stock_status('instock');
     }
-    $product->save();
+    avo_without_priced_enforcement(static function () use ($product) {
+        $product->save();
+    });
 
     return true;
 }
 
 /** Re-syncs the stock status of a variable product after its variations changed. */
 function avo_sync_variable_stock($product_id) {
-    WC_Product_Variable::sync($product_id);
-    wc_delete_product_transients($product_id);
+    avo_without_priced_enforcement(static function () use ($product_id) {
+        WC_Product_Variable::sync($product_id);
+        wc_delete_product_transients($product_id);
+    });
 }
 
 /**

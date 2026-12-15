@@ -65,16 +65,39 @@ add_action('admin_enqueue_scripts', function ($hook) {
  * so the proper title has to come from the product's own attribute list.
  */
 function avo_attribute_display_label($product, $attribute_key) {
+    static $cache = [];
+
     $attribute_key = avo_clean_attribute_key($attribute_key);
+    $cache_key = ($product instanceof WC_Product ? $product->get_id() : 0) . '|' . $attribute_key;
+    if (isset($cache[$cache_key])) {
+        return $cache[$cache_key];
+    }
+
+    $label = null;
     if ($product instanceof WC_Product) {
         foreach ($product->get_attributes() as $attribute) {
             if ($attribute instanceof WC_Product_Attribute && avo_clean_attribute_key($attribute->get_name()) === $attribute_key) {
-                return wc_attribute_label($attribute->get_name(), $product);
+                $label = $attribute->is_taxonomy() ? avo_taxonomy_attribute_label($attribute->get_name()) : $attribute->get_name();
+                break;
             }
         }
     }
 
-    return wc_attribute_label($attribute_key);
+    return $cache[$cache_key] = $label ?? avo_taxonomy_attribute_label($attribute_key);
+}
+
+/** Label of a global attribute, read from one cached list of all attribute labels. */
+function avo_taxonomy_attribute_label($name) {
+    static $labels = null;
+
+    if ($labels === null) {
+        $labels = [];
+        foreach (wc_get_attribute_taxonomies() as $taxonomy) {
+            $labels['pa_' . $taxonomy->attribute_name] = $taxonomy->attribute_label;
+        }
+    }
+
+    return $labels[$name] ?? wc_attribute_label($name);
 }
 
 /**

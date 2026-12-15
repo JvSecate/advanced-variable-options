@@ -17,6 +17,24 @@ const AVO_UNPRICED_SCAN_VERSION = '1';
 const AVO_UNPRICED_SCAN_HOOK = 'avo_unpriced_products_scan';
 const AVO_UNPRICED_SCAN_BATCH = 200;
 
+/**
+ * Runs a callback with the SKU and price rule switched off. Stock-only saves use it, so changing stock
+ * never makes a product private or publishes it again; only a save of the product's own data does.
+ */
+function avo_without_priced_enforcement($callback) {
+    static $depth = 0;
+    global $avo_priced_enforcement_paused;
+
+    $depth++;
+    $avo_priced_enforcement_paused = true;
+    try {
+        return $callback();
+    } finally {
+        $depth--;
+        $avo_priced_enforcement_paused = $depth > 0;
+    }
+}
+
 function avo_price_value_is_positive($value) {
     return $value !== '' && $value !== null && (float) $value > 0;
 }
@@ -118,6 +136,11 @@ add_action('admin_notices', function () {
  */
 function avo_enforce_priced_product($product_id, $check_sku = true) {
     static $busy = [];
+    global $avo_priced_enforcement_paused;
+
+    if (!empty($avo_priced_enforcement_paused)) {
+        return;
+    }
 
     $product_id = (int) $product_id;
     if (!$product_id || isset($busy[$product_id])) {
