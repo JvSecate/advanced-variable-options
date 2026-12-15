@@ -154,3 +154,9 @@ msgid "%d variation set in stock."
 msgid_plural "%d variations set in stock."
 msgstr[0] "%d variação marcada como em estoque."
 msgstr[1] "%d variações marcadas como em estoque."
+
+msgid "Product not published: SKU missing."
+msgstr "Produto não publicado: SKU ausente."
+
+msgid "These products have no SKU, so they were set to private. Add a SKU and publish them again."
+msgstr "Estes produtos não têm SKU e foram definidos como privados. Informe o SKU e publique novamente."
