@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Advanced Variable Options
  * Description: Attribute image and video galleries, image swatches, and size availability controls for WooCommerce variable products.
- * Version: 1.0.0
+ * Version: 1.0.1
  * Author: Jv Secate
  * Requires Plugins: woocommerce
  * Text Domain: advanced-variable-options
@@ -29,11 +29,12 @@ require_once __DIR__ . '/includes/variation-structure.php';
 require_once __DIR__ . '/includes/attribute-repair.php';
 require_once __DIR__ . '/includes/settings.php';
 require_once __DIR__ . '/includes/price-control.php';
+require_once __DIR__ . '/includes/variation-cache.php';
 
 class AVO_Advanced_Variable_Options {
     const META_KEY = '_avo_attribute_galleries';
     const DEFAULTS_META_KEY = '_avo_default_attribute_options';
-    const VERSION = '1.0.0';
+    const VERSION = '1.0.1';
 
     public function __construct() {
         add_action('add_meta_boxes_product', [$this, 'add_product_metabox']);
@@ -985,6 +986,11 @@ function avo_get_all_variation_data($product) {
     if (!is_admin() && isset($cache[$cache_key])) {
         return $cache[$cache_key];
     }
+    $stored = avo_get_stored_variation_data($product);
+    if ($stored !== null) {
+        $cache[$cache_key] = $stored;
+        return $stored;
+    }
     $data = [];
     foreach ($product->get_children() as $variation_id) {
         $variation_product = wc_get_product($variation_id);
@@ -1010,6 +1016,7 @@ function avo_get_all_variation_data($product) {
     }
     if (!is_admin()) {
         $cache[$cache_key] = $data;
+        avo_store_variation_data($product, $data);
     }
     return $data;
 }
