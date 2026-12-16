@@ -1,6 +1,6 @@
 <?php
 /**
- * Plugin settings page (Products > AVO settings).
+ * Plugin settings page, opened from the Settings link in the plugin list. It has no menu entry.
  */
 
 if (!defined('ABSPATH')) {
@@ -76,9 +76,10 @@ add_filter('option_page_capability_' . AVO_SWATCH_SETTINGS_PAGE, function () {
     return 'manage_woocommerce';
 });
 
+/* A page under options.php is registered without appearing in any menu. */
 add_action('admin_menu', function () {
     add_submenu_page(
-        'edit.php?post_type=product',
+        'options.php',
         __('AVO settings', 'advanced-variable-options'),
         __('AVO settings', 'advanced-variable-options'),
         'manage_woocommerce',
@@ -88,7 +89,7 @@ add_action('admin_menu', function () {
 });
 
 add_filter('plugin_action_links_' . plugin_basename(dirname(__DIR__) . '/advanced-variable-options.php'), function ($links) {
-    array_unshift($links, '<a href="' . esc_url(admin_url('edit.php?post_type=product&page=' . AVO_SWATCH_SETTINGS_PAGE)) . '">' . esc_html__('Settings', 'advanced-variable-options') . '</a>');
+    array_unshift($links, '<a href="' . esc_url(admin_url('options.php?page=' . AVO_SWATCH_SETTINGS_PAGE)) . '">' . esc_html__('Settings', 'advanced-variable-options') . '</a>');
     return $links;
 });
 

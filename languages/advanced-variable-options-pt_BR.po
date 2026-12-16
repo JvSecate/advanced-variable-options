@@ -141,7 +141,7 @@ msgstr "%s: preço zerado ou ausente. Defina um preço antes de tornar o produto
 msgid "...and %d more."
 msgstr "...e mais %d."
 
-#: includes/settings.php:82 includes/settings.php:83 includes/settings.php:146
+#: includes/settings.php:83 includes/settings.php:84 includes/settings.php:147
 msgid "AVO settings"
 msgstr "Configurações do AVO"
 
@@ -193,7 +193,7 @@ msgstr "Opções de atributos"
 msgid "Attribute image and video galleries, image swatches, and size availability controls for WooCommerce variable products."
 msgstr "Galerias de imagens e vídeos por atributo, amostras com imagem e controles de disponibilidade de tamanhos para produtos variáveis do WooCommerce."
 
-#: includes/settings.php:125
+#: includes/settings.php:126
 msgid "Attributes"
 msgstr "Atributos"
 
@@ -201,7 +201,7 @@ msgstr "Atributos"
 msgid "Change the price of every variation of this product?"
 msgstr "Alterar o preço de todas as variações deste produto?"
 
-#: includes/settings.php:118
+#: includes/settings.php:119
 msgid "Change the price shown when a color or size is chosen."
 msgstr "Alterar o preço exibido quando uma cor ou um tamanho é escolhido."
 
@@ -217,7 +217,7 @@ msgstr "Limpar"
 msgid "Close"
 msgstr "Fechar"
 
-#: includes/settings.php:127
+#: includes/settings.php:128
 msgid "Color attribute names"
 msgstr "Nomes de atributos de cor"
 
@@ -229,7 +229,7 @@ msgstr "Excluir variações"
 msgid "EAN"
 msgstr "EAN"
 
-#: includes/settings.php:121
+#: includes/settings.php:122
 msgid "EAN follows the selection"
 msgstr "EAN acompanha a seleção"
 
@@ -257,11 +257,11 @@ msgstr "Informe o novo nome."
 msgid "Enter the new value."
 msgstr "Informe o novo valor."
 
-#: includes/settings.php:132
+#: includes/settings.php:133
 msgid "Extra attribute slugs shown as sizes, separated by commas. Common names are already recognized."
 msgstr "Slugs de atributos adicionais exibidos como tamanhos, separados por vírgulas. Os nomes comuns já são reconhecidos."
 
-#: includes/settings.php:128
+#: includes/settings.php:129
 msgid "Extra attribute slugs shown as swatches, separated by commas. Common names are already recognized."
 msgstr "Slugs de atributos adicionais exibidos como amostras, separados por vírgulas. Os nomes comuns já são reconhecidos."
 
@@ -273,7 +273,7 @@ msgstr "Filtrar"
 msgid "Finished: %1$d products checked, %2$d repaired."
 msgstr "Concluído: %1$d produtos verificados, %2$d reparados."
 
-#: includes/settings.php:107
+#: includes/settings.php:108
 msgid "Hide sold-out colors on the home page"
 msgstr "Ocultar cores esgotadas na página inicial"
 
@@ -281,7 +281,7 @@ msgstr "Ocultar cores esgotadas na página inicial"
 msgid "Hide variations"
 msgstr "Ocultar variações"
 
-#: includes/settings.php:138
+#: includes/settings.php:139
 msgid "How many products the Stock control page lists at a time (5 to 100)."
 msgstr "Quantos produtos a página Controle de estoque lista por vez (de 5 a 100)."
 
@@ -409,7 +409,7 @@ msgstr "Excluir permanentemente as %2$d variações que usam \"%1$s\"? O valor t
 msgid "Price"
 msgstr "Preço"
 
-#: includes/settings.php:117
+#: includes/settings.php:118
 msgid "Price follows the selection"
 msgstr "Preço acompanha a seleção"
 
@@ -427,7 +427,7 @@ msgstr "Principal"
 msgid "Product"
 msgstr "Produto"
 
-#: includes/settings.php:108
+#: includes/settings.php:109
 msgid "Product cards on the home page only show colors that are in stock. A product with every color sold out keeps all of them."
 msgstr "Os cards de produto da página inicial mostram apenas as cores em estoque. Um produto com todas as cores esgotadas mantém todas elas."
 
@@ -451,11 +451,11 @@ msgstr "Opção do produto"
 msgid "Product options"
 msgstr "Opções do produto"
 
-#: includes/settings.php:111
+#: includes/settings.php:112
 msgid "Product page"
 msgstr "Página do produto"
 
-#: includes/settings.php:137
+#: includes/settings.php:138
 msgid "Products per page"
 msgstr "Produtos por página"
 
@@ -537,7 +537,7 @@ msgstr "Selecionar imagens ou vídeos da galeria do atributo"
 msgid "Select the variations to change, or pick a whole option such as one colour, then mark them as in stock or out of stock. Changes apply immediately."
 msgstr "Selecione as variações que deseja alterar, ou escolha uma opção inteira, como uma cor, e marque-as como em estoque ou esgotadas. As alterações são aplicadas imediatamente."
 
-#: includes/settings.php:113
+#: includes/settings.php:114
 msgid "Selected option name"
 msgstr "Nome da opção selecionada"
 
@@ -573,7 +573,7 @@ msgstr "Marcar selecionadas como esgotadas"
 msgid "Set the selected items out of stock?"
 msgstr "Marcar os itens selecionados como esgotados?"
 
-#: includes/settings.php:91
+#: includes/settings.php:92
 msgid "Settings"
 msgstr "Configurações"
 
@@ -583,15 +583,15 @@ msgid_plural "Show %d variations"
 msgstr[0] "Mostrar %d variação"
 msgstr[1] "Mostrar %d variações"
 
-#: includes/settings.php:104
+#: includes/settings.php:105
 msgid "Show colors that are out of stock after the available ones, on the product page and on product listings."
 msgstr "Mostra as cores esgotadas depois das disponíveis, na página do produto e nas listagens de produtos."
 
-#: includes/settings.php:122
+#: includes/settings.php:123
 msgid "Show the EAN of the chosen variation."
 msgstr "Mostrar o EAN da variação escolhida."
 
-#: includes/settings.php:114
+#: includes/settings.php:115
 msgid "Show the name of the selected color above the swatches."
 msgstr "Mostrar o nome da cor selecionada acima das amostras."
 
@@ -599,11 +599,11 @@ msgstr "Mostrar o nome da cor selecionada acima das amostras."
 msgid "Size"
 msgstr "Tamanho"
 
-#: includes/settings.php:131
+#: includes/settings.php:132
 msgid "Size attribute names"
 msgstr "Nomes de atributos de tamanho"
 
-#: includes/settings.php:103
+#: includes/settings.php:104
 msgid "Sold-out colors last"
 msgstr "Cores esgotadas por último"
 
@@ -611,7 +611,7 @@ msgstr "Cores esgotadas por último"
 msgid "Stock"
 msgstr "Estoque"
 
-#: includes/settings.php:135 includes/stock-control-page.php:19 includes/stock-control-page.php:20 includes/stock-control-page.php:497 advanced-variable-options.php:57
+#: includes/settings.php:136 includes/stock-control-page.php:19 includes/stock-control-page.php:20 includes/stock-control-page.php:497 advanced-variable-options.php:57
 msgid "Stock control"
 msgstr "Controle de estoque"
 
@@ -619,7 +619,7 @@ msgstr "Controle de estoque"
 msgid "Stock control is available for variable products. Choose \"Variable product\", add variations and save the product."
 msgstr "O controle de estoque está disponível para produtos variáveis. Escolha \"Produto variável\", adicione variações e salve o produto."
 
-#: includes/settings.php:101
+#: includes/settings.php:102
 msgid "Swatches"
 msgstr "Amostras"
 
