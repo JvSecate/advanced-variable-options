@@ -194,7 +194,8 @@ function avo_structure_request($needs_delete = false) {
         wp_send_json_error(['message' => __('The attribute could not be found.', 'advanced-variable-options')], 404);
     }
 
-    return [$product, $clean_key, $found[0], $found[1]];
+    // A copy, so WooCommerce sees the edited options as a change and saves them.
+    return [$product, $clean_key, $found[0], clone $found[1]];
 }
 
 /**
