@@ -459,3 +459,27 @@ msgstr ""
 
 msgid "Product cards on the home page only show colors that are in stock. A product with every color sold out keeps all of them."
 msgstr ""
+
+msgid "Repair attributes"
+msgstr ""
+
+msgid "Check every variable product and add back the attribute values its variations use?"
+msgstr ""
+
+msgid "%d products checked..."
+msgstr ""
+
+msgid "Finished: %1$d products checked, %2$d repaired."
+msgstr ""
+
+msgid "The repair stopped. Reload the page and run it again."
+msgstr ""
+
+msgid "Values added back:"
+msgstr ""
+
+msgid "Variations with no value stored. Open each product and choose the value, or delete the variation:"
+msgstr ""
+
+msgid "Values that could not be restored because the term no longer exists:"
+msgstr ""

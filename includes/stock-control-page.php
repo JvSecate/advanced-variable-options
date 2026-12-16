@@ -485,6 +485,8 @@ function avo_render_stock_control_page() {
         <h1 class="wp-heading-inline"><?php esc_html_e('Stock control', 'advanced-variable-options'); ?></h1>
         <hr class="wp-header-end" />
 
+        <?php do_action('avo_stock_page_toolbar'); ?>
+
         <ul class="subsubsub">
             <?php
             $links = [];

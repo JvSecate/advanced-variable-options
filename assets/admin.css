@@ -395,3 +395,10 @@
   padding-top: 8px;
   border-top: 1px solid #dcdcde;
 }
+
+.avo-repair__results {
+  margin: 8px 0;
+  padding: 8px 12px;
+  border: 1px solid #dcdcde;
+  background: #fff;
+}

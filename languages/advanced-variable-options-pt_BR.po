@@ -462,3 +462,27 @@ msgstr "Ocultar cores esgotadas na página inicial"
 
 msgid "Product cards on the home page only show colors that are in stock. A product with every color sold out keeps all of them."
 msgstr "Os cards de produto da página inicial mostram apenas as cores em estoque. Um produto com todas as cores esgotadas mantém todas elas."
+
+msgid "Repair attributes"
+msgstr "Reparar atributos"
+
+msgid "Check every variable product and add back the attribute values its variations use?"
+msgstr "Verificar todos os produtos variáveis e adicionar de volta os valores de atributo usados pelas variações?"
+
+msgid "%d products checked..."
+msgstr "%d produtos verificados..."
+
+msgid "Finished: %1$d products checked, %2$d repaired."
+msgstr "Concluído: %1$d produtos verificados, %2$d reparados."
+
+msgid "The repair stopped. Reload the page and run it again."
+msgstr "O reparo foi interrompido. Recarregue a página e execute novamente."
+
+msgid "Values added back:"
+msgstr "Valores adicionados de volta:"
+
+msgid "Variations with no value stored. Open each product and choose the value, or delete the variation:"
+msgstr "Variações sem valor salvo. Abra cada produto e escolha o valor, ou exclua a variação:"
+
+msgid "Values that could not be restored because the term no longer exists:"
+msgstr "Valores que não puderam ser restaurados porque o termo não existe mais:"
