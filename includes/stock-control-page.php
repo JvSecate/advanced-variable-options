@@ -1,6 +1,6 @@
 <?php
 /**
- * Store-wide "Stock control" admin page: inline SKU / EAN editing, missing SKU / EAN filters and product deletion.
+ * Store-wide "Stock control" admin page: inline SKU, EAN and price editing, missing SKU / EAN filters and product deletion.
  *
  * The EAN is stored in WooCommerce's own GTIN, UPC, EAN or ISBN field (`_global_unique_id`), the same
  * field the product page reads.
@@ -11,7 +11,6 @@ if (!defined('ABSPATH')) {
 }
 
 const AVO_STOCK_PAGE_SLUG = 'avo-stock-control';
-const AVO_STOCK_PER_PAGE = 20;
 const AVO_EAN_META_KEY = '_global_unique_id';
 
 add_action('admin_menu', function () {
@@ -28,6 +27,9 @@ add_action('admin_menu', function () {
 add_action('admin_enqueue_scripts', function ($hook) {
     $is_page = isset($_GET['page']) && $_GET['page'] === AVO_STOCK_PAGE_SLUG && strpos((string) $hook, AVO_STOCK_PAGE_SLUG) !== false;
     $is_product = in_array($hook, ['post.php', 'post-new.php'], true) && get_post_type() === 'product';
+    if (strpos((string) $hook, AVO_SWATCH_SETTINGS_PAGE) !== false) {
+        wp_enqueue_style('avo-admin', plugin_dir_url(__DIR__) . 'assets/admin.css', [], AVO_Advanced_Variable_Options::VERSION);
+    }
     if (!$is_page && !$is_product) {
         return;
     }
@@ -61,6 +63,7 @@ add_action('admin_enqueue_scripts', function ($hook) {
         'confirmRemoveValue' => __('Remove "%s" from this product? No variations use it.', 'advanced-variable-options'),
         'enterValue'    => __('Enter the new value.', 'advanced-variable-options'),
         'notUpdated'    => __('These products were not changed:', 'advanced-variable-options'),
+        'confirmAllPrices' => __('Change the price of every variation of this product?', 'advanced-variable-options'),
     ]);
 });
 
@@ -158,7 +161,7 @@ function avo_stock_page_query($filters) {
     $args = [
         'post_type'      => 'product',
         'post_status'    => ['publish', 'draft', 'pending', 'private', 'future'],
-        'posts_per_page' => AVO_STOCK_PER_PAGE,
+        'posts_per_page' => avo_stock_per_page(),
         'paged'          => $filters['paged'],
         'orderby'        => 'title',
         'order'          => 'ASC',
@@ -369,6 +372,13 @@ function avo_render_stock_product_rows($product, $variation_ids = null) {
         </td>
         <td><?php avo_render_identifier_input($product->get_id(), 'sku', (string) $product->get_sku('edit')); ?></td>
         <td><?php avo_render_identifier_input($product->get_id(), 'ean', (string) $product->get_global_unique_id('edit')); ?></td>
+        <td class="avo-stock-row__price">
+            <?php if ($is_variable) : ?>
+                <span class="avo-stock-price-range"><?php echo esc_html(avo_price_range_text(array_column($variations, 'price'))); ?></span>
+            <?php elseif ($can_edit && $product->is_type(['simple', 'external'])) : ?>
+                <?php avo_render_price_inputs($product->get_id(), $product->get_regular_price('edit'), $product->get_sale_price('edit')); ?>
+            <?php endif; ?>
+        </td>
         <td class="avo-stock-row__stock">
             <span class="avo-stock-control__badge avo-stock-summary <?php echo esc_attr($summary['class']); ?>"><?php echo esc_html($summary['label']); ?></span>
             <?php if ($can_edit && ($summary['variable'] ? !empty($variations) : in_array($product->get_type(), ['simple', 'external'], true))) : ?>
@@ -395,7 +405,7 @@ function avo_render_stock_product_rows($product, $variation_ids = null) {
     <?php if ($is_variable && $can_edit) : ?>
         <tr class="avo-stock-variation avo-stock-options" data-parent-id="<?php echo esc_attr($product->get_id()); ?>" hidden>
             <td></td>
-            <td colspan="6">
+            <td colspan="7">
                 <label class="avo-stock-control__option"><input type="checkbox" class="avo-stock-parent-all" /> <?php esc_html_e('Select all variations', 'advanced-variable-options'); ?></label>
                 <?php foreach ($groups as $attribute_key => $group) : ?>
                     <fieldset class="avo-stock-control__group">
@@ -415,6 +425,7 @@ function avo_render_stock_product_rows($product, $variation_ids = null) {
                         <?php endforeach; ?>
                     </fieldset>
                 <?php endforeach; ?>
+                <?php if ($variations) { avo_render_price_all_controls($product->get_id()); } ?>
                 <?php $attribute_choices = avo_structure_variation_attributes($product); ?>
                 <?php if (!$attribute_choices) : ?>
                     <p class="description"><?php
@@ -451,6 +462,7 @@ function avo_render_stock_product_rows($product, $variation_ids = null) {
             <td class="avo-stock-variation__name"><?php echo esc_html($variation['label']); ?> <span class="avo-stock-row__meta">#<?php echo esc_html($variation['id']); ?></span></td>
             <td><?php avo_render_identifier_input($variation['id'], 'sku', $variation['sku']); ?></td>
             <td><?php avo_render_identifier_input($variation['id'], 'ean', $variation['ean']); ?></td>
+            <td><?php if ($can_edit) { avo_render_price_inputs($variation['id'], $variation['regular'], $variation['sale']); } ?></td>
             <td>
                 <span class="avo-stock-control__badge avo-stock-leaf-badge <?php echo esc_attr($info['class']); ?>"><?php echo esc_html($info['label']); ?></span>
                 <?php if ($can_edit) : ?>
@@ -543,6 +555,7 @@ function avo_render_stock_control_page() {
                     <th><?php esc_html_e('Product', 'advanced-variable-options'); ?></th>
                     <th><?php esc_html_e('SKU', 'advanced-variable-options'); ?></th>
                     <th><?php esc_html_e('EAN', 'advanced-variable-options'); ?></th>
+                    <th><?php esc_html_e('Price', 'advanced-variable-options'); ?></th>
                     <th><?php esc_html_e('Stock', 'advanced-variable-options'); ?></th>
                     <th><?php esc_html_e('Visibility', 'advanced-variable-options'); ?></th>
                     <th></th>
@@ -550,7 +563,7 @@ function avo_render_stock_control_page() {
             </thead>
             <tbody>
                 <?php if (!$query->have_posts()) : ?>
-                    <tr><td colspan="7"><?php esc_html_e('No products found.', 'advanced-variable-options'); ?></td></tr>
+                    <tr><td colspan="8"><?php esc_html_e('No products found.', 'advanced-variable-options'); ?></td></tr>
                 <?php endif; ?>
                 <?php
                 $products = [];

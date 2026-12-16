@@ -402,3 +402,53 @@
   border: 1px solid #dcdcde;
   background: #fff;
 }
+
+.avo-prices,
+.avo-price {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 4px;
+  vertical-align: top;
+}
+
+.avo-price__input,
+.avo-price-all input[type="text"] {
+  width: 150px;
+}
+
+.avo-price__input.is-invalid {
+  border-color: #d63638;
+}
+
+.avo-price__status,
+.avo-price-all__status {
+  font-size: 12px;
+  color: #1a7f37;
+}
+
+.avo-price__status {
+  min-height: 16px;
+  max-width: 180px;
+}
+
+.avo-price__status.is-error,
+.avo-price-all__status.is-error {
+  color: #b32d2e;
+}
+
+.avo-price-all {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.avo-stock-control__row {
+  flex-wrap: wrap;
+}
+
+.avo-settings h1 img {
+  vertical-align: middle;
+  margin-right: 8px;
+}

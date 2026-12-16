@@ -1,485 +1,738 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: Advanced Variable Options 0.4.4\n"
-"Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-08-26 15:30-0300\n"
+"Project-Id-Version: Advanced Variable Options 1.0.0\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
+#: advanced-variable-options.php:215
 msgid " Applies to %d variation:"
 msgid_plural " Applies to %d variations:"
 msgstr[0] ""
 msgstr[1] ""
 
+#: advanced-variable-options.php:220
 msgid " No matching variations found for this option."
 msgstr ""
 
-msgid "%d image selected."
-msgid_plural "%d images selected."
-msgstr[0] ""
-msgstr[1] ""
-
-msgid "...and %d more."
-msgstr ""
-
-msgid "Add image galleries to any available product attribute option. Example: Color > Black can have multiple images, but this also works for material, texture, model, or any custom attribute."
-msgstr ""
-
-msgid "Add images or videos"
-msgstr ""
-
-msgid "Advanced Variable Options"
-msgstr ""
-
-msgid "Attribute Options"
-msgstr ""
-
-msgid "Attribute image galleries, image swatches, and size availability controls for WooCommerce variable products."
-msgstr ""
-
-msgid "Clear"
-msgstr ""
-
-msgid "Close"
-msgstr ""
-
-msgid "Item 1 is the primary item. MP4 and WebM videos are supported. Drag items to change their order."
-msgstr ""
-
-msgid "No default option"
-msgstr ""
-
-msgid "No variable attributes found. Add attributes to the product, enable \"Used for variations\", save the product, then return here."
-msgstr ""
-
-msgid "Not marked as used for variations. Images can be saved here, but storefront swatches are generated from variation attributes."
-msgstr ""
-
-msgid "Primary"
-msgstr ""
-
-msgid "Product gallery thumbnails"
-msgstr ""
-
-msgid "Product option"
-msgstr ""
-
-msgid "Product options"
-msgstr ""
-
-msgid "Remove image"
-msgstr ""
-
-msgid "Select attribute gallery images or videos"
-msgstr ""
-
-msgid "Size"
-msgstr ""
-
-msgid "Use selected images"
-msgstr ""
-
-msgid "Use this option as the default storefront image option"
-msgstr ""
-
-msgid "Used for variations. Choose one option as the storefront default if this is your visual attribute."
-msgstr ""
-
-
-msgid "You are not allowed to edit this product."
-msgstr ""
-
-
-msgid "The stock could not be updated. Reload the page and try again."
-msgstr ""
-
-msgid "No matching variations found for this option."
-msgstr ""
-
-msgid "%d variation set out of stock."
-msgid_plural "%d variations set out of stock."
-msgstr[0] ""
-msgstr[1] ""
-
-msgid "%d images selected."
-msgstr ""
-
-msgid "Stock control"
-msgstr ""
-
-msgid "Stock control is available for variable products. Choose \"Variable product\", add variations and save the product."
-msgstr ""
-
-msgid "This product has no variations yet."
-msgstr ""
-
-msgid "Select the variations to change, or pick a whole option such as one colour, then mark them as in stock or out of stock. Changes apply immediately."
-msgstr ""
-
-msgid "Set all variations in stock"
-msgstr ""
-
-msgid "Set all variations out of stock"
-msgstr ""
-
-msgid "Select all"
-msgstr ""
-
-msgid "Set selected in stock"
-msgstr ""
-
-msgid "Set selected out of stock"
-msgstr ""
-
-msgid "In stock"
-msgstr ""
-
-msgid "Out of stock"
-msgstr ""
-
-msgid "Set every variation of this product out of stock?"
-msgstr ""
-
-msgid "No variations were selected."
-msgstr ""
-
-msgid "No matching variations found."
-msgstr ""
-
-msgid "%d variation set in stock."
-msgid_plural "%d variations set in stock."
-msgstr[0] ""
-msgstr[1] ""
-
-msgid "Product not published: SKU missing."
-msgstr ""
-
-msgid "These products have no SKU, so they were set to private. Add a SKU and publish them again."
-msgstr ""
-
-msgid "%d selected"
-msgstr ""
-
-msgid "All categories"
-msgstr ""
-
-msgid "All products"
-msgstr ""
-
-msgid "All stock statuses"
-msgstr ""
-
-msgid "Already used by product #%d."
-msgstr ""
-
-msgid "EAN"
-msgstr ""
-
-msgid "Edit"
-msgstr ""
-
-msgid "Filter"
-msgstr ""
-
-msgid "Hide variations"
-msgstr ""
-
-msgid "Move selected to trash"
-msgstr ""
-
-msgid "Move the selected products to the trash?"
-msgstr ""
-
-msgid "Move this product to the trash?"
-msgstr ""
-
-msgid "Move to trash"
-msgstr ""
-
-msgid "No EAN"
-msgstr ""
-
-msgid "No SKU"
-msgstr ""
-
-msgid "No SKU or no EAN"
-msgstr ""
-
-msgid "No products found."
-msgstr ""
-
-msgid "No products were moved to the trash."
-msgstr ""
-
-msgid "On backorder"
-msgstr ""
-
-msgid "Product"
-msgstr ""
-
-msgid "Product not found."
-msgstr ""
-
-msgid "SKU"
-msgstr ""
-
-msgid "Saved"
-msgstr ""
-
-msgid "Saving..."
-msgstr ""
-
-msgid "Search by name or SKU"
-msgstr ""
-
-msgid "Select at least one product."
-msgstr ""
-
-msgid "Stock"
-msgstr ""
-
-msgid "The EAN can only contain digits."
-msgstr ""
-
-msgid "The change could not be saved. Reload the page and try again."
-msgstr ""
-
-msgid "This WooCommerce version has no EAN field."
-msgstr ""
-
-msgid "You are not allowed to access this page."
-msgstr ""
-
-msgid "%d product"
-msgid_plural "%d products"
-msgstr[0] ""
-msgstr[1] ""
-
-msgid "Show %d variation"
-msgid_plural "Show %d variations"
-msgstr[0] ""
-msgstr[1] ""
-
-msgid "%d variation without SKU"
-msgid_plural "%d variations without SKU"
-msgstr[0] ""
-msgstr[1] ""
-
-msgid "%d variation without EAN"
-msgid_plural "%d variations without EAN"
-msgstr[0] ""
-msgstr[1] ""
-
-msgid "%d product moved to the trash."
-msgid_plural "%d products moved to the trash."
-msgstr[0] ""
-msgstr[1] ""
-
-msgid "%s: no SKU. Add a SKU before making the product public."
-msgstr ""
-
-msgid "%s: the status could not be changed."
-msgstr ""
-
-msgid "%s: you are not allowed to change this product."
-msgstr ""
-
-msgid "%s: zero or missing price. Set a price before making the product public."
-msgstr ""
-
-msgid "Make private"
-msgstr ""
-
-msgid "Make public"
-msgstr ""
-
-msgid "Make selected private"
-msgstr ""
-
-msgid "Make selected public"
-msgstr ""
-
-msgid "Make the selected products private? They will no longer be visible in the store."
-msgstr ""
-
-msgid "Make this product private? It will no longer be visible in the store."
-msgstr ""
-
-msgid "These products were not changed:"
-msgstr ""
-
-msgid "Visibility"
-msgstr ""
-
-msgid "%d product made public."
-msgid_plural "%d products made public."
-msgstr[0] ""
-msgstr[1] ""
-
-msgid "%d product made private."
-msgid_plural "%d products made private."
-msgstr[0] ""
-msgstr[1] ""
-
-msgid "Select all variations"
-msgstr ""
-
-msgid "Set in stock"
-msgstr ""
-
-msgid "Set out of stock"
+#: includes/variation-structure.php:266
+msgid "\"%s\" already exists on this product."
 msgstr ""
 
-msgid "Set the selected items out of stock?"
+#: includes/variation-structure.php:388 includes/variation-structure.php:395
+msgid "\"%s\" already exists on this product. Delete or keep one of them instead of renaming."
 msgstr ""
 
+#: includes/stock-control-page.php:275
 msgid "%1$d of %2$d out of stock"
 msgid_plural "%1$d of %2$d out of stock"
 msgstr[0] ""
 msgstr[1] ""
 
+#: advanced-variable-options.php:208 advanced-variable-options.php:372
+msgid "%d image selected."
+msgid_plural "%d images selected."
+msgstr[0] ""
+msgstr[1] ""
+
+#: advanced-variable-options.php:373
+msgid "%d images selected."
+msgstr ""
+
+#: includes/stock-control-page.php:780
 msgid "%d item set in stock."
 msgid_plural "%d items set in stock."
 msgstr[0] ""
 msgstr[1] ""
 
+#: includes/stock-control-page.php:781
 msgid "%d item set out of stock."
 msgid_plural "%d items set out of stock."
 msgstr[0] ""
 msgstr[1] ""
 
-msgid "\"%s\" already exists on this product."
+#: includes/stock-control-page.php:545
+msgid "%d product"
+msgid_plural "%d products"
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/stock-control-page.php:734
+msgid "%d product made private."
+msgid_plural "%d products made private."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/stock-control-page.php:733
+msgid "%d product made public."
+msgid_plural "%d products made public."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/stock-control-page.php:676
+msgid "%d product moved to the trash."
+msgid_plural "%d products moved to the trash."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/attribute-repair.php:38
+msgid "%d products checked..."
 msgstr ""
 
-msgid "\"%s\" already exists on this product. Delete or keep one of them instead of renaming."
+#: includes/stock-control-page.php:50
+msgid "%d selected"
 msgstr ""
 
-msgid "Add value and generate variations"
-msgstr ""
-
-msgid "Attribute"
-msgstr ""
-
-msgid "Delete variations"
-msgstr ""
-
-msgid "Enter the new name."
-msgstr ""
-
-msgid "Enter the new value."
-msgstr ""
-
-msgid "New name for \"%s\" on this product only:"
-msgstr ""
-
-msgid "New value"
-msgstr ""
-
-msgid "Permanently delete the %2$d variations that use \"%1$s\"? The value is also removed from this product. This cannot be undone."
-msgstr ""
-
-msgid "Rename"
-msgstr ""
-
-msgid "That value was not found on this product."
-msgstr ""
-
-msgid "The attribute could not be found."
-msgstr ""
-
-msgid "The name is the same as before."
-msgstr ""
-
-msgid "The new variations have no SKU. Add one to each so the product can stay public."
-msgstr ""
-
-msgid "The product was made private because %s. Fix it and make the product public again."
-msgstr ""
-
-msgid "There was no variation to copy the price from, so the new variations have no price."
-msgstr ""
-
-msgid "This is the only value of the attribute, so it cannot be removed."
-msgstr ""
-
-msgid "This would create %1$d variations, more than the limit of %2$d. Use the WooCommerce variations tab for this."
-msgstr ""
-
-msgid "a SKU is missing"
-msgstr ""
-
-msgid "a price is zero or missing"
-msgstr ""
-
+#: includes/variation-structure.php:355
 msgid "%d variation created."
 msgid_plural "%d variations created."
 msgstr[0] ""
 msgstr[1] ""
 
-msgid "Renamed on %d variation."
-msgid_plural "Renamed on %d variations."
-msgstr[0] ""
-msgstr[1] ""
-
+#: includes/variation-structure.php:465
 msgid "%d variation deleted."
 msgid_plural "%d variations deleted."
 msgstr[0] ""
 msgstr[1] ""
 
-msgid "Edit product"
+#: advanced-variable-options.php:345
+msgid "%d variation set in stock."
+msgid_plural "%d variations set in stock."
+msgstr[0] ""
+msgstr[1] ""
+
+#: advanced-variable-options.php:346
+msgid "%d variation set out of stock."
+msgid_plural "%d variations set out of stock."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/stock-control-page.php:367
+msgid "%d variation without EAN"
+msgid_plural "%d variations without EAN"
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/stock-control-page.php:364
+msgid "%d variation without SKU"
+msgid_plural "%d variations without SKU"
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/stock-control-page.php:707
+msgid "%s: no SKU. Add a SKU before making the product public."
 msgstr ""
 
-msgid "Manage values and variations"
+#: includes/stock-control-page.php:719
+msgid "%s: the status could not be changed."
 msgstr ""
 
-msgid "No variations"
+#: includes/stock-control-page.php:699
+msgid "%s: you are not allowed to change this product."
 msgstr ""
 
-msgid "Remove \"%s\" from this product? No variations use it."
+#: includes/stock-control-page.php:709
+msgid "%s: zero or missing price. Set a price before making the product public."
 msgstr ""
 
-msgid "Remove value"
+#: advanced-variable-options.php:232
+msgid "...and %d more."
 msgstr ""
 
-msgid "This product has no attribute marked \"Used for variations\". Open the product, add the attributes in the Attributes tab, tick \"Used for variations\" and save. Then come back here to add values and generate variations: %s"
+#: includes/settings.php:82 includes/settings.php:83 includes/settings.php:146
+msgid "AVO settings"
 msgstr ""
 
-msgid "Swatch settings"
+#: advanced-variable-options.php:164
+msgid "Add image galleries to any available product attribute option. Example: Color > Black can have multiple images, but this also works for material, texture, model, or any custom attribute."
 msgstr ""
 
-msgid "Sold-out colors last"
+#: advanced-variable-options.php:242
+msgid "Add images or videos"
 msgstr ""
 
-msgid "Show colors that are out of stock after the available ones, on the product page and on product listings."
+#: includes/stock-control-page.php:447
+msgid "Add value and generate variations"
 msgstr ""
 
-msgid "Hide sold-out colors on the home page"
+#: includes/stock-control-page.php:519
+msgid "All categories"
 msgstr ""
 
-msgid "Product cards on the home page only show colors that are in stock. A product with every color sold out keeps all of them."
+#: includes/stock-control-page.php:490
+msgid "All products"
 msgstr ""
 
-msgid "Repair attributes"
+#: includes/stock-control-page.php:525
+msgid "All stock statuses"
 msgstr ""
 
+#: includes/stock-control-page.php:638
+msgid "Already used by product #%d."
+msgstr ""
+
+#: includes/price-control.php:68
+msgid "An empty field keeps the current price of each variation."
+msgstr ""
+
+#: includes/price-control.php:67
+msgid "Apply to all"
+msgstr ""
+
+#: includes/stock-control-page.php:441
+msgid "Attribute"
+msgstr ""
+
+#: advanced-variable-options.php:49
+msgid "Attribute Options"
+msgstr ""
+
+#: advanced-variable-options.php:4
+msgid "Attribute image and video galleries, image swatches, and size availability controls for WooCommerce variable products."
+msgstr ""
+
+#: includes/settings.php:125
+msgid "Attributes"
+msgstr ""
+
+#: includes/stock-control-page.php:66
+msgid "Change the price of every variation of this product?"
+msgstr ""
+
+#: includes/settings.php:118
+msgid "Change the price shown when a color or size is chosen."
+msgstr ""
+
+#: includes/attribute-repair.php:37
 msgid "Check every variable product and add back the attribute values its variations use?"
 msgstr ""
 
-msgid "%d products checked..."
+#: advanced-variable-options.php:243
+msgid "Clear"
 msgstr ""
 
+#: advanced-variable-options.php:396
+msgid "Close"
+msgstr ""
+
+#: includes/settings.php:127
+msgid "Color attribute names"
+msgstr ""
+
+#: includes/stock-control-page.php:421
+msgid "Delete variations"
+msgstr ""
+
+#: includes/stock-control-page.php:222 includes/stock-control-page.php:557
+msgid "EAN"
+msgstr ""
+
+#: includes/settings.php:121
+msgid "EAN follows the selection"
+msgstr ""
+
+#: includes/stock-control-page.php:396
+msgid "Edit"
+msgstr ""
+
+#: includes/stock-control-page.php:435
+msgid "Edit product"
+msgstr ""
+
+#: includes/price-control.php:221
+msgid "Enter a price first."
+msgstr ""
+
+#: includes/price-control.php:172
+msgid "Enter a valid price."
+msgstr ""
+
+#: includes/variation-structure.php:370
+msgid "Enter the new name."
+msgstr ""
+
+#: includes/stock-control-page.php:64 includes/variation-structure.php:247
+msgid "Enter the new value."
+msgstr ""
+
+#: includes/settings.php:132
+msgid "Extra attribute slugs shown as sizes, separated by commas. Common names are already recognized."
+msgstr ""
+
+#: includes/settings.php:128
+msgid "Extra attribute slugs shown as swatches, separated by commas. Common names are already recognized."
+msgstr ""
+
+#: includes/stock-control-page.php:530
+msgid "Filter"
+msgstr ""
+
+#: includes/attribute-repair.php:39
 msgid "Finished: %1$d products checked, %2$d repaired."
 msgstr ""
 
+#: includes/settings.php:107
+msgid "Hide sold-out colors on the home page"
+msgstr ""
+
+#: includes/stock-control-page.php:358
+msgid "Hide variations"
+msgstr ""
+
+#: includes/settings.php:138
+msgid "How many products the Stock control page lists at a time (5 to 100)."
+msgstr ""
+
+#: includes/stock-control-page.php:242 includes/stock-control-page.php:271 includes/stock-control-page.php:526 advanced-variable-options.php:136 advanced-variable-options.php:379
+msgid "In stock"
+msgstr ""
+
+#: advanced-variable-options.php:245
+msgid "Item 1 is the primary item. MP4 and WebM videos are supported. Drag items to change their order."
+msgstr ""
+
+#: includes/stock-control-page.php:52 includes/stock-control-page.php:398
+msgid "Make private"
+msgstr ""
+
+#: includes/stock-control-page.php:51 includes/stock-control-page.php:398
+msgid "Make public"
+msgstr ""
+
+#: includes/stock-control-page.php:538
+msgid "Make selected private"
+msgstr ""
+
+#: includes/stock-control-page.php:537
+msgid "Make selected public"
+msgstr ""
+
+#: includes/stock-control-page.php:53
+msgid "Make the selected products private? They will no longer be visible in the store."
+msgstr ""
+
+#: includes/stock-control-page.php:54
+msgid "Make this product private? It will no longer be visible in the store."
+msgstr ""
+
+#: includes/stock-control-page.php:357
+msgid "Manage values and variations"
+msgstr ""
+
+#: includes/stock-control-page.php:541
+msgid "Move selected to trash"
+msgstr ""
+
+#: includes/stock-control-page.php:47
+msgid "Move the selected products to the trash?"
+msgstr ""
+
+#: includes/stock-control-page.php:48
+msgid "Move this product to the trash?"
+msgstr ""
+
+#: includes/stock-control-page.php:401
+msgid "Move to trash"
+msgstr ""
+
+#: includes/stock-control-page.php:61
+msgid "New name for \"%s\" on this product only:"
+msgstr ""
+
+#: includes/stock-control-page.php:446 includes/stock-control-page.php:446
+msgid "New value"
+msgstr ""
+
+#: includes/stock-control-page.php:492
+msgid "No EAN"
+msgstr ""
+
+#: includes/stock-control-page.php:491
+msgid "No SKU"
+msgstr ""
+
+#: includes/stock-control-page.php:493
+msgid "No SKU or no EAN"
+msgstr ""
+
+#: advanced-variable-options.php:184
+msgid "No default option"
+msgstr ""
+
+#: includes/stock-control-page.php:750 advanced-variable-options.php:340
+msgid "No matching variations found."
+msgstr ""
+
+#: includes/price-control.php:78
+msgid "No price"
+msgstr ""
+
+#: includes/stock-control-page.php:566
+msgid "No products found."
+msgstr ""
+
+#: includes/stock-control-page.php:671
+msgid "No products were moved to the trash."
+msgstr ""
+
+#: advanced-variable-options.php:169
+msgid "No variable attributes found. Add attributes to the product, enable \"Used for variations\", save the product, then return here."
+msgstr ""
+
+#: includes/stock-control-page.php:417
+msgid "No variations"
+msgstr ""
+
+#: includes/stock-control-page.php:745 advanced-variable-options.php:335
+msgid "No variations were selected."
+msgstr ""
+
+#: advanced-variable-options.php:179
+msgid "Not marked as used for variations. Images can be saved here, but storefront swatches are generated from variation attributes."
+msgstr ""
+
+#: includes/stock-control-page.php:244 includes/stock-control-page.php:528
+msgid "On backorder"
+msgstr ""
+
+#: includes/stock-control-page.php:243 includes/stock-control-page.php:268 includes/stock-control-page.php:527 advanced-variable-options.php:136 advanced-variable-options.php:380
+msgid "Out of stock"
+msgstr ""
+
+#: includes/stock-control-page.php:62
+msgid "Permanently delete the %2$d variations that use \"%1$s\"? The value is also removed from this product. This cannot be undone."
+msgstr ""
+
+#: includes/stock-control-page.php:558
+msgid "Price"
+msgstr ""
+
+#: includes/settings.php:117
+msgid "Price follows the selection"
+msgstr ""
+
+#: includes/price-control.php:234
+msgid "Price saved on %d variation."
+msgid_plural "Prices saved on %d variations."
+msgstr[0] ""
+msgstr[1] ""
+
+#: advanced-variable-options.php:249 advanced-variable-options.php:370
+msgid "Primary"
+msgstr ""
+
+#: includes/stock-control-page.php:555
+msgid "Product"
+msgstr ""
+
+#: includes/settings.php:108
+msgid "Product cards on the home page only show colors that are in stock. A product with every color sold out keeps all of them."
+msgstr ""
+
+#: advanced-variable-options.php:1406
+msgid "Product gallery thumbnails"
+msgstr ""
+
+#: includes/price-control.php:189 includes/price-control.php:212 includes/stock-control-page.php:617
+msgid "Product not found."
+msgstr ""
+
+#: includes/unpriced-products.php:124
+msgid "Product not published: SKU missing."
+msgstr ""
+
+#: advanced-variable-options.php:581
+msgid "Product option"
+msgstr ""
+
+#: advanced-variable-options.php:1347 advanced-variable-options.php:1358
+msgid "Product options"
+msgstr ""
+
+#: includes/settings.php:111
+msgid "Product page"
+msgstr ""
+
+#: includes/settings.php:137
+msgid "Products per page"
+msgstr ""
+
+#: includes/price-control.php:43 includes/price-control.php:65 includes/price-control.php:65
+msgid "Promotional price"
+msgstr ""
+
+#: includes/price-control.php:42 includes/price-control.php:64 includes/price-control.php:64
+msgid "Regular price"
+msgstr ""
+
+#: includes/stock-control-page.php:63
+msgid "Remove \"%s\" from this product? No variations use it."
+msgstr ""
+
+#: advanced-variable-options.php:256 advanced-variable-options.php:371
+msgid "Remove image"
+msgstr ""
+
+#: includes/price-control.php:66
+msgid "Remove promotional price"
+msgstr ""
+
+#: includes/stock-control-page.php:421
+msgid "Remove value"
+msgstr ""
+
+#: includes/stock-control-page.php:419
+msgid "Rename"
+msgstr ""
+
+#: includes/variation-structure.php:426
+msgid "Renamed on %d variation."
+msgid_plural "Renamed on %d variations."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/attribute-repair.php:22
+msgid "Repair attributes"
+msgstr ""
+
+#: includes/stock-control-page.php:222 includes/stock-control-page.php:556
+msgid "SKU"
+msgstr ""
+
+#: includes/price-control.php:63
+msgid "Same price for all variations"
+msgstr ""
+
+#: includes/price-control.php:199 includes/stock-control-page.php:45
+msgid "Saved"
+msgstr ""
+
+#: includes/stock-control-page.php:44
+msgid "Saving..."
+msgstr ""
+
+#: includes/stock-control-page.php:517
+msgid "Search by name or SKU"
+msgstr ""
+
+#: includes/stock-control-page.php:554 advanced-variable-options.php:114
+msgid "Select all"
+msgstr ""
+
+#: includes/stock-control-page.php:409
+msgid "Select all variations"
+msgstr ""
+
+#: includes/stock-control-page.php:49 includes/stock-control-page.php:690
+msgid "Select at least one product."
+msgstr ""
+
+#: advanced-variable-options.php:368
+msgid "Select attribute gallery images or videos"
+msgstr ""
+
+#: advanced-variable-options.php:93
+msgid "Select the variations to change, or pick a whole option such as one colour, then mark them as in stock or out of stock. Changes apply immediately."
+msgstr ""
+
+#: includes/settings.php:113
+msgid "Selected option name"
+msgstr ""
+
+#: includes/stock-control-page.php:57 includes/stock-control-page.php:387 advanced-variable-options.php:96 advanced-variable-options.php:377
+msgid "Set all variations in stock"
+msgstr ""
+
+#: includes/stock-control-page.php:58 includes/stock-control-page.php:387 advanced-variable-options.php:96 advanced-variable-options.php:378
+msgid "Set all variations out of stock"
+msgstr ""
+
+#: includes/stock-control-page.php:59 advanced-variable-options.php:381
+msgid "Set every variation of this product out of stock?"
+msgstr ""
+
+#: includes/stock-control-page.php:55 includes/stock-control-page.php:389 includes/stock-control-page.php:469
+msgid "Set in stock"
+msgstr ""
+
+#: includes/stock-control-page.php:56 includes/stock-control-page.php:389 includes/stock-control-page.php:469
+msgid "Set out of stock"
+msgstr ""
+
+#: includes/stock-control-page.php:534 advanced-variable-options.php:115
+msgid "Set selected in stock"
+msgstr ""
+
+#: includes/stock-control-page.php:535 advanced-variable-options.php:116
+msgid "Set selected out of stock"
+msgstr ""
+
+#: includes/stock-control-page.php:60
+msgid "Set the selected items out of stock?"
+msgstr ""
+
+#: includes/settings.php:91
+msgid "Settings"
+msgstr ""
+
+#: includes/stock-control-page.php:357
+msgid "Show %d variation"
+msgid_plural "Show %d variations"
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/settings.php:104
+msgid "Show colors that are out of stock after the available ones, on the product page and on product listings."
+msgstr ""
+
+#: includes/settings.php:122
+msgid "Show the EAN of the chosen variation."
+msgstr ""
+
+#: includes/settings.php:114
+msgid "Show the name of the selected color above the swatches."
+msgstr ""
+
+#: advanced-variable-options.php:1470
+msgid "Size"
+msgstr ""
+
+#: includes/settings.php:131
+msgid "Size attribute names"
+msgstr ""
+
+#: includes/settings.php:103
+msgid "Sold-out colors last"
+msgstr ""
+
+#: includes/stock-control-page.php:559
+msgid "Stock"
+msgstr ""
+
+#: includes/settings.php:135 includes/stock-control-page.php:19 includes/stock-control-page.php:20 includes/stock-control-page.php:497 advanced-variable-options.php:57
+msgid "Stock control"
+msgstr ""
+
+#: advanced-variable-options.php:73
+msgid "Stock control is available for variable products. Choose \"Variable product\", add variations and save the product."
+msgstr ""
+
+#: includes/settings.php:101
+msgid "Swatches"
+msgstr ""
+
+#: includes/variation-structure.php:367 includes/variation-structure.php:437
+msgid "That value was not found on this product."
+msgstr ""
+
+#: includes/stock-control-page.php:625
+msgid "The EAN can only contain digits."
+msgstr ""
+
+#: includes/variation-structure.php:71 includes/variation-structure.php:194
+msgid "The attribute could not be found."
+msgstr ""
+
+#: includes/stock-control-page.php:46
+msgid "The change could not be saved. Reload the page and try again."
+msgstr ""
+
+#: includes/variation-structure.php:385 includes/variation-structure.php:398
+msgid "The name is the same as before."
+msgstr ""
+
+#: includes/variation-structure.php:349
+msgid "The new variations have no SKU. Add one to each so the product can stay public."
+msgstr ""
+
+#: includes/variation-structure.php:227
+msgid "The product was made private because %s. Fix it and make the product public again."
+msgstr ""
+
+#: includes/price-control.php:101
+msgid "The promotional price must be lower than the regular price."
+msgstr ""
+
+#: includes/attribute-repair.php:40
 msgid "The repair stopped. Reload the page and run it again."
 msgstr ""
 
+#: advanced-variable-options.php:376
+msgid "The stock could not be updated. Reload the page and try again."
+msgstr ""
+
+#: includes/variation-structure.php:351
+msgid "There was no variation to copy the price from, so the new variations have no price."
+msgstr ""
+
+#: includes/unpriced-products.php:125
+msgid "These products have no SKU, so they were set to private. Add a SKU and publish them again."
+msgstr ""
+
+#: includes/stock-control-page.php:65
+msgid "These products were not changed:"
+msgstr ""
+
+#: includes/stock-control-page.php:628
+msgid "This WooCommerce version has no EAN field."
+msgstr ""
+
+#: includes/variation-structure.php:440
+msgid "This is the only value of the attribute, so it cannot be removed."
+msgstr ""
+
+#: includes/stock-control-page.php:434
+msgid "This product has no attribute marked \"Used for variations\". Open the product, add the attributes in the Attributes tab, tick \"Used for variations\" and save. Then come back here to add values and generate variations: %s"
+msgstr ""
+
+#: includes/price-control.php:226 advanced-variable-options.php:79
+msgid "This product has no variations yet."
+msgstr ""
+
+#: includes/variation-structure.php:290
+msgid "This would create %1$d variations, more than the limit of %2$d. Use the WooCommerce variations tab for this."
+msgstr ""
+
+#: advanced-variable-options.php:369
+msgid "Use selected images"
+msgstr ""
+
+#: advanced-variable-options.php:202
+msgid "Use this option as the default storefront image option"
+msgstr ""
+
+#: advanced-variable-options.php:179
+msgid "Used for variations. Choose one option as the storefront default if this is your visual attribute."
+msgstr ""
+
+#: includes/attribute-repair.php:41
 msgid "Values added back:"
 msgstr ""
 
+#: includes/attribute-repair.php:43
+msgid "Values that could not be restored because the term no longer exists:"
+msgstr ""
+
+#: includes/attribute-repair.php:42
 msgid "Variations with no value stored. Open each product and choose the value, or delete the variation:"
 msgstr ""
 
-msgid "Values that could not be restored because the term no longer exists:"
+#: includes/stock-control-page.php:560
+msgid "Visibility"
+msgstr ""
+
+#: includes/stock-control-page.php:481
+msgid "You are not allowed to access this page."
+msgstr ""
+
+#: includes/attribute-repair.php:171 includes/price-control.php:184 includes/price-control.php:208 includes/stock-control-page.php:610 includes/variation-structure.php:187 advanced-variable-options.php:328
+msgid "You are not allowed to edit this product."
+msgstr ""
+
+#: includes/variation-structure.php:222
+msgid "a SKU is missing"
+msgstr ""
+
+#: includes/variation-structure.php:225
+msgid "a price is zero or missing"
 msgstr ""

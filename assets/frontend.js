@@ -522,6 +522,60 @@
     }
   });
 
+  // Product page details that follow the selection: price, selected option name and EAN.
+  const followSelection = () => {
+    const group = document.querySelector('.avo-product-swatches--detail');
+    const selectedSwatch = () => group?.querySelector('.avo-product-swatch.is-selected');
+
+    const bar = document.querySelector('[data-avo-selected-option]');
+    if (bar && group) {
+      const sync = () => {
+        const swatch = selectedSwatch();
+        const name = swatch ? (swatch.getAttribute('aria-label') || swatch.textContent.trim()) : '';
+        const value = bar.querySelector('.avo-selected-option__value');
+        if (value && value.textContent !== name) value.textContent = name;
+        bar.hidden = !name;
+      };
+      new MutationObserver(sync).observe(group, { subtree: true, attributes: true, attributeFilter: ['class'] });
+    }
+
+    if (!window.jQuery) return;
+    const body = window.jQuery(document.body);
+
+    // The chosen variation's price, or the selected option's price before a variation is complete.
+    const price = window.avoFrontend?.updatePrice ? document.querySelector('[data-avo-selected-price]') : null;
+    if (price) {
+      let current = null;
+      const render = () => {
+        const html = current?.price_html || selectedSwatch()?.getAttribute('data-avo-price-html') || '';
+        if (html && price.innerHTML !== html) price.innerHTML = html;
+      };
+      body
+        .on('found_variation', '.variations_form', (_event, variation) => {
+          current = variation;
+          render();
+        })
+        .on('reset_data hide_variation', '.variations_form', () => {
+          current = null;
+          render();
+        });
+      group?.addEventListener('click', () => window.setTimeout(render, 0));
+    }
+
+    const row = window.avoFrontend?.updateEan ? document.querySelector('[data-avo-ean]') : null;
+    if (row) {
+      const show = (variationEan) => {
+        const ean = variationEan || row.getAttribute('data-avo-ean') || '';
+        (row.querySelector('[data-avo-ean-value]') || row).textContent = ean;
+        row.hidden = !ean;
+      };
+      body
+        .on('found_variation', '.variations_form', (_event, variation) => show(variation?.avo_ean))
+        .on('reset_data hide_variation', '.variations_form', () => show(''));
+    }
+  };
+  followSelection();
+
   document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll(selectors.card).forEach((card) => {
       const selected = card.querySelector('.avo-product-swatches--card .avo-product-swatch.is-selected')

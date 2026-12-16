@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Advanced Variable Options
  * Description: Attribute image and video galleries, image swatches, and size availability controls for WooCommerce variable products.
- * Version: 0.11.2
+ * Version: 1.0.0
  * Author: Jv Secate
  * Requires Plugins: woocommerce
  * Text Domain: advanced-variable-options
@@ -27,12 +27,13 @@ require_once __DIR__ . '/includes/unpriced-products.php';
 require_once __DIR__ . '/includes/stock-control-page.php';
 require_once __DIR__ . '/includes/variation-structure.php';
 require_once __DIR__ . '/includes/attribute-repair.php';
-require_once __DIR__ . '/includes/swatch-settings.php';
+require_once __DIR__ . '/includes/settings.php';
+require_once __DIR__ . '/includes/price-control.php';
 
 class AVO_Advanced_Variable_Options {
     const META_KEY = '_avo_attribute_galleries';
     const DEFAULTS_META_KEY = '_avo_default_attribute_options';
-    const VERSION = '0.11.2';
+    const VERSION = '1.0.0';
 
     public function __construct() {
         add_action('add_meta_boxes_product', [$this, 'add_product_metabox']);
@@ -116,6 +117,8 @@ class AVO_Advanced_Variable_Options {
                 <span class="avo-stock-status" role="status"></span>
             </p>
 
+            <?php avo_render_price_all_controls($post->ID); ?>
+
             <ul class="avo-stock-control__list">
                 <?php foreach ($variations as $variation) :
                     $tokens = [];
@@ -129,6 +132,7 @@ class AVO_Advanced_Variable_Options {
                             <span class="avo-stock-control__name"><?php echo esc_html($variation['label']); ?></span>
                         </label>
                         <?php avo_render_identifier_inputs($variation['id'], $variation['sku'], $variation['ean']); ?>
+                        <?php avo_render_price_inputs($variation['id'], $variation['regular'], $variation['sale']); ?>
                         <span class="avo-stock-control__badge <?php echo $variation['in_stock'] ? 'is-in-stock' : 'is-out-of-stock'; ?>" data-in-stock="<?php echo $variation['in_stock'] ? '1' : '0'; ?>"><?php echo $variation['in_stock'] ? esc_html__('In stock', 'advanced-variable-options') : esc_html__('Out of stock', 'advanced-variable-options'); ?></span>
                     </li>
                 <?php endforeach; ?>
@@ -390,6 +394,8 @@ class AVO_Advanced_Variable_Options {
             'avoFrontend',
             [
                 'closeLabel' => __('Close', 'advanced-variable-options'),
+                'updatePrice' => avo_swatch_setting('update_price'),
+                'updateEan'  => avo_swatch_setting('update_ean'),
                 'selectors'  => avo_get_frontend_selectors(),
             ]
         );
@@ -671,6 +677,9 @@ function avo_get_stock_control_variations($product, $variation_ids = null) {
             'in_stock'   => $variation->get_stock_status() !== 'outofstock',
             'status'     => $variation->get_stock_status(),
             'sku'        => (string) $variation->get_sku('edit'),
+            'regular'    => (string) $variation->get_regular_price('edit'),
+            'sale'       => (string) $variation->get_sale_price('edit'),
+            'price'      => (string) $variation->get_price('edit'),
             'ean'        => method_exists($variation, 'get_global_unique_id') ? (string) $variation->get_global_unique_id('edit') : '',
         ];
     }
@@ -880,17 +889,21 @@ function avo_get_gallery_for_attribute_value($product_id, $attribute_key, $value
 }
 
 function avo_get_visual_attribute_needles() {
-    return (array) apply_filters(
+    $needles = (array) apply_filters(
         'avo_visual_attribute_needles',
         ['color', 'colour', 'cor', 'texture', 'textura', 'estampa', 'modelo', 'model', 'material']
     );
+
+    return array_values(array_unique(array_merge($needles, avo_setting_names('visual_attribute_names'))));
 }
 
 function avo_get_size_attribute_needles() {
-    return (array) apply_filters(
+    $needles = (array) apply_filters(
         'avo_size_attribute_needles',
         ['size', 'tamanho', 'numero', 'numeracao', 'number', 'calce']
     );
+
+    return array_values(array_unique(array_merge($needles, avo_setting_names('size_attribute_names'))));
 }
 
 function avo_detect_visual_attribute_key($product) {
@@ -1333,6 +1346,15 @@ function avo_render_product_option_swatches($product, $context = 'card', $args =
     $classes = 'avo-product-swatches avo-product-swatches--' . sanitize_html_class($context);
     $label = !empty($swatches[0]['attribute']) ? avo_attribute_display_label($product, $swatches[0]['attribute']) : __('Product options', 'advanced-variable-options');
     $selected_index = avo_get_selected_swatch_index($swatches, $context);
+    if ($context === 'detail' && !empty($swatches[0]['attribute']) && avo_swatch_setting('show_selected_option')) {
+        $selected_name = (string) ($swatches[$selected_index]['label'] ?? '');
+        printf(
+            '<p class="avo-selected-option" data-avo-selected-option aria-live="polite"%1$s><span class="avo-selected-option__label">%2$s:</span> <span class="avo-selected-option__value">%3$s</span></p>',
+            $selected_name === '' ? ' hidden' : '',
+            esc_html($label),
+            esc_html($selected_name)
+        );
+    }
     echo '<div class="' . esc_attr($classes) . '" data-avo-label="' . esc_attr($label) . '" aria-label="' . esc_attr__('Product options', 'advanced-variable-options') . '">';
     foreach ($swatches as $index => $swatch) {
         $url = add_query_arg($swatch['query_args'], get_permalink($product->get_id()));
@@ -1456,6 +1478,15 @@ function avo_render_product_size_availability($product) {
     }
     echo '</div></div>';
 }
+
+/** The EAN of each variation travels with WooCommerce's variation data, so the product page can show it. */
+add_filter('woocommerce_available_variation', function ($data, $product, $variation) {
+    if (avo_swatch_setting('update_ean') && method_exists($variation, 'get_global_unique_id')) {
+        $data['avo_ean'] = (string) $variation->get_global_unique_id();
+    }
+
+    return $data;
+}, 10, 3);
 
 add_action('plugins_loaded', function () {
     if (class_exists('WooCommerce')) {

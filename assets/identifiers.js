@@ -11,6 +11,103 @@ jQuery(function ($) {
       .text(status === 'publish' ? settings.makePrivate : settings.makePublic);
   };
 
+  // Enter saves an inline field. On the product screen it must not submit the product form.
+  $(document).on('keydown', '.avo-identifier__input, .avo-price__input, .avo-price-all input[type="text"]', function (event) {
+    if (event.key !== 'Enter') {
+      return;
+    }
+    event.preventDefault();
+    const box = $(this).closest('.avo-price-all');
+    if (box.length) {
+      box.find('.avo-price-all__apply').trigger('click');
+    } else {
+      $(this).trigger('change').trigger('blur');
+    }
+  });
+
+  // Prices: show what was stored, the product's price range and its status.
+  const showPrices = (data) => {
+    $.each(data.items, (id, item) => {
+      $.each(item, (field, value) => {
+        $('.avo-price__input[data-product-id="' + id + '"][data-field="' + field + '"]')
+          .val(value).attr('data-original', value).removeClass('is-invalid');
+      });
+    });
+    $('.avo-stock-row[data-product-id="' + data.parentId + '"] .avo-stock-price-range').text(data.range);
+    updateRowStatus(data.parentId, data.status, data.statusLabel, data.statusClass);
+    // Loaded variation fields hold the old prices and would overwrite them on the next product update.
+    $('#variable_product_options').trigger('reload');
+  };
+
+  $(document).on('change', '.avo-price__input', function () {
+    const input = $(this);
+    const status = input.closest('.avo-prices').find('.avo-price__status');
+    const value = $.trim(input.val());
+    input.val(value);
+    if (value === input.attr('data-original')) {
+      return;
+    }
+
+    input.prop('disabled', true).removeClass('is-invalid');
+    status.removeClass('is-error').text(settings.saving);
+    $.post(settings.ajaxUrl, {
+      action: 'avo_save_price',
+      nonce: settings.nonce,
+      product_id: input.attr('data-product-id'),
+      field: input.attr('data-field'),
+      value,
+    })
+      .done((response) => {
+        if (!response?.success) {
+          status.addClass('is-error').text(response?.data?.message || settings.error);
+          return;
+        }
+        showPrices(response.data);
+        status.text(settings.saved);
+        window.setTimeout(() => status.text(''), 2500);
+      })
+      .fail((xhr) => {
+        input.addClass('is-invalid');
+        status.addClass('is-error').text(xhr?.responseJSON?.data?.message || settings.error);
+      })
+      .always(() => input.prop('disabled', false));
+  });
+
+  $(document).on('click', '.avo-price-all__apply', function () {
+    const button = $(this);
+    const box = button.closest('.avo-price-all');
+    const status = box.find('.avo-price-all__status');
+    const regular = $.trim(box.find('.avo-price-all__regular').val());
+    const sale = $.trim(box.find('.avo-price-all__sale').val());
+    const removeSale = box.find('.avo-price-all__remove').prop('checked');
+    if ((regular || sale || removeSale) && !window.confirm(settings.confirmAllPrices)) {
+      return;
+    }
+
+    button.prop('disabled', true);
+    status.removeClass('is-error').text(settings.saving);
+    $.post(settings.ajaxUrl, {
+      action: 'avo_set_all_prices',
+      nonce: settings.nonce,
+      product_id: box.attr('data-product-id'),
+      regular,
+      sale,
+      remove_sale: removeSale ? 1 : 0,
+    })
+      .done((response) => {
+        if (!response?.success) {
+          status.addClass('is-error').text(response?.data?.message || settings.error);
+          return;
+        }
+        showPrices(response.data);
+        box.find('input[type="text"]').val('');
+        box.find('.avo-price-all__remove').prop('checked', false);
+        status.text(response.data.message);
+      })
+      .fail((xhr) => status.addClass('is-error').text(xhr?.responseJSON?.data?.message || settings.error))
+      .always(() => button.prop('disabled', false));
+  });
+
   // Inline SKU / EAN editing.
   $(document).on('change', '.avo-identifier__input', function () {
     const input = $(this);
