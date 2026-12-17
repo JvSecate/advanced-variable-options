@@ -1,8 +1,10 @@
 <?php
 /**
  * Keeps each product's variation data (attributes, image, stock and price) between visits, so
- * listings do not load every variation on every view. Only visitors who are not logged in use it,
- * because prices may depend on the account. With a persistent object cache the transients live there.
+ * listings do not load every variation on every view. Entries are separated by user role, so a price
+ * that depends on the account is never shown to another kind of customer. Every entry carries the
+ * product's version, which changes as soon as its stock, price or visibility does. With a persistent
+ * object cache the transients live there.
  */
 
 if (!defined('ABSPATH')) {
@@ -13,16 +15,23 @@ if (!defined('ABSPATH')) {
 const AVO_VARIATION_CACHE_TTL = 12 * HOUR_IN_SECONDS;
 
 function avo_variation_cache_enabled() {
-    return !is_admin() && !is_user_logged_in();
+    return !is_admin();
 }
 
 function avo_variation_cache_key($product_id) {
     return 'avo_variations_' . absint($product_id);
 }
 
-/** Changes when something shared by all entries changes: language, currency, taxes, store settings. */
+/**
+ * What a stored entry depends on: the product's version and everything shared by all entries.
+ * Read it before building the data, so a change made meanwhile leaves the new entry outdated.
+ */
 function avo_variation_cache_signature($product) {
+    $roles = is_user_logged_in() ? (array) wp_get_current_user()->roles : ['guest'];
+    sort($roles);
     $parts = [
+        class_exists('WC_Cache_Helper') ? WC_Cache_Helper::get_transient_version('avo_variations_' . $product->get_id()) : '',
+        $roles,
         class_exists('WC_Cache_Helper') ? WC_Cache_Helper::get_transient_version('avo_variations') : '',
         determine_locale(),
         get_woocommerce_currency(),
@@ -36,46 +45,66 @@ function avo_variation_cache_signature($product) {
 }
 
 /** Stored variation data of a product, or null when it has to be built. */
-function avo_get_stored_variation_data($product) {
+function avo_get_stored_variation_data($product, $signature) {
     if (!avo_variation_cache_enabled()) {
         return null;
     }
     $stored = get_transient(avo_variation_cache_key($product->get_id()));
-    if (!is_array($stored) || ($stored['signature'] ?? '') !== avo_variation_cache_signature($product)) {
+    if (!is_array($stored) || ($stored['signature'] ?? '') !== $signature) {
         return null;
     }
 
     return $stored['data'];
 }
 
-function avo_store_variation_data($product, $data) {
+function avo_store_variation_data($product, $signature, $data) {
     if (!avo_variation_cache_enabled()) {
         return;
     }
     set_transient(avo_variation_cache_key($product->get_id()), [
-        'signature' => avo_variation_cache_signature($product),
+        'signature' => $signature,
         'data'      => $data,
     ], AVO_VARIATION_CACHE_TTL);
 }
 
-/** Removes the entry of a product; a variation id removes its parent's. */
+/** Outdates the entry of a product; a variation id outdates its parent's. */
 function avo_forget_variation_data($post_id) {
     $post_id = absint($post_id);
-    if (!$post_id) {
+    if (!$post_id || !class_exists('WC_Cache_Helper')) {
         return;
     }
-    delete_transient(avo_variation_cache_key(wp_get_post_parent_id($post_id) ?: $post_id));
+    $product_id = wp_get_post_parent_id($post_id) ?: $post_id;
+    WC_Cache_Helper::get_transient_version('avo_variations_' . $product_id, true);
+    delete_transient(avo_variation_cache_key($product_id));
 }
 
-/** WooCommerce fires this after saves, stock changes (orders included) and scheduled sales. */
-add_action('woocommerce_delete_product_transients', 'avo_forget_variation_data');
+/* Saves, stock changes (orders included), price updates and scheduled sales. */
+foreach ([
+    'woocommerce_delete_product_transients',
+    'woocommerce_updated_product_stock',
+    'woocommerce_updated_product_price',
+    'woocommerce_product_set_stock_status',
+    'woocommerce_variation_set_stock_status',
+] as $avo_hook) {
+    add_action($avo_hook, 'avo_forget_variation_data');
+}
+unset($avo_hook);
 
-/* Trashing, deleting and status changes made outside the WooCommerce objects. */
+/* Price, stock or image written straight to the post data, without the WooCommerce objects. */
+foreach (['added_post_meta', 'updated_post_meta', 'deleted_post_meta'] as $avo_hook) {
+    add_action($avo_hook, function ($meta_id, $post_id, $meta_key) {
+        static $keys = ['_price', '_regular_price', '_sale_price', '_stock', '_stock_status', '_thumbnail_id'];
+        if (in_array($meta_key, $keys, true) && in_array(get_post_type($post_id), ['product', 'product_variation'], true)) {
+            avo_forget_variation_data($post_id);
+        }
+    }, 10, 3);
+}
+unset($avo_hook);
+
+/* Hiding, trashing, deleting and status changes. */
 add_action('clean_post_cache', function ($post_id, $post) {
-    if ($post && $post->post_type === 'product_variation') {
-        delete_transient(avo_variation_cache_key($post->post_parent));
-    } elseif ($post && $post->post_type === 'product') {
-        delete_transient(avo_variation_cache_key($post_id));
+    if ($post && in_array($post->post_type, ['product', 'product_variation'], true)) {
+        avo_forget_variation_data($post->post_type === 'product_variation' ? $post->post_parent : $post_id);
     }
 }, 10, 2);
 

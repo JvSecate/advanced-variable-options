@@ -986,7 +986,8 @@ function avo_get_all_variation_data($product) {
     if (!is_admin() && isset($cache[$cache_key])) {
         return $cache[$cache_key];
     }
-    $stored = avo_get_stored_variation_data($product);
+    $signature = avo_variation_cache_enabled() ? avo_variation_cache_signature($product) : '';
+    $stored = avo_get_stored_variation_data($product, $signature);
     if ($stored !== null) {
         $cache[$cache_key] = $stored;
         return $stored;
@@ -994,7 +995,8 @@ function avo_get_all_variation_data($product) {
     $data = [];
     foreach ($product->get_children() as $variation_id) {
         $variation_product = wc_get_product($variation_id);
-        if (!$variation_product instanceof WC_Product_Variation) {
+        // A disabled variation is still a child of the product; shoppers must not see it.
+        if (!$variation_product instanceof WC_Product_Variation || $variation_product->get_status() !== 'publish') {
             continue;
         }
         $attributes = [];
@@ -1016,7 +1018,7 @@ function avo_get_all_variation_data($product) {
     }
     if (!is_admin()) {
         $cache[$cache_key] = $data;
-        avo_store_variation_data($product, $data);
+        avo_store_variation_data($product, $signature, $data);
     }
     return $data;
 }
