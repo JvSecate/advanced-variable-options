@@ -64,7 +64,26 @@ function avo_store_variation_data($product, $signature, $data) {
     set_transient(avo_variation_cache_key($product->get_id()), [
         'signature' => $signature,
         'data'      => $data,
-    ], AVO_VARIATION_CACHE_TTL);
+    ], avo_variation_cache_lifetime($data));
+}
+
+/** An entry never outlives the next start or end of a scheduled sale among its variations. */
+function avo_variation_cache_lifetime($data) {
+    $now = time();
+    $lifetime = AVO_VARIATION_CACHE_TTL;
+    foreach ($data as $item) {
+        $variation = wc_get_product($item['variation_id']);
+        if (!$variation) {
+            continue;
+        }
+        foreach ([$variation->get_date_on_sale_from('edit'), $variation->get_date_on_sale_to('edit')] as $date) {
+            if ($date && $date->getTimestamp() >= $now) {
+                $lifetime = min($lifetime, max(1, $date->getTimestamp() - $now + 1));
+            }
+        }
+    }
+
+    return $lifetime;
 }
 
 /** Outdates the entry of a product; a variation id outdates its parent's. */
@@ -89,6 +108,16 @@ foreach ([
     add_action($avo_hook, 'avo_forget_variation_data');
 }
 unset($avo_hook);
+
+/**
+ * WooCommerce skips its own cache clearing at a sale's start or end when the price it reads already
+ * follows the sale dates, leaving the product's price range outdated. Clearing it also outdates the entry.
+ */
+function avo_clear_product_after_sale_change($product_id) {
+    wc_delete_product_transients(absint($product_id));
+}
+add_action('wc_product_start_scheduled_sale', 'avo_clear_product_after_sale_change', 20);
+add_action('wc_product_end_scheduled_sale', 'avo_clear_product_after_sale_change', 20);
 
 /* Price, stock or image written straight to the post data, without the WooCommerce objects. */
 foreach (['added_post_meta', 'updated_post_meta', 'deleted_post_meta'] as $avo_hook) {

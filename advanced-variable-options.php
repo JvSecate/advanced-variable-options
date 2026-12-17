@@ -1288,6 +1288,10 @@ function avo_get_visual_variation_swatches($product, $context = 'card', $args = 
         }
 
         $variation = avo_find_variation_for_attribute_value($variations, $visual_attr, $visual_value);
+        // Every variation with this value is disabled: the value is not offered at all.
+        if (!$variation) {
+            continue;
+        }
         $in_stock = avo_attribute_value_in_stock($variations, $visual_attr, $visual_value);
         $gallery_ids = avo_get_gallery_for_attribute_value($product->get_id(), $visual_key, $visual_value);
         $display_image_id = avo_first_image_id($gallery_ids) ?: absint($variation['image_id'] ?? 0);
