@@ -134,50 +134,6 @@
     return matched;
   };
 
-  const getVariations = (form) => {
-    if (!form) return [];
-
-    const raw = form.getAttribute('data-product_variations') || form.dataset.product_variations || '';
-    if (raw && raw !== 'false') {
-      try {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) return parsed;
-      } catch (e) {
-        return [];
-      }
-    }
-
-    if (window.jQuery) {
-      const variations = window.jQuery(form).data('product_variations');
-      if (Array.isArray(variations)) {
-        return variations;
-      }
-    }
-
-    return [];
-  };
-
-  const getVariationById = (form, variationId) => {
-    const target = Number(variationId || 0);
-    if (!target) return null;
-
-    return getVariations(form).find((variation) => Number(variation?.variation_id || 0) === target) || null;
-  };
-
-  const applyVariationToForm = (form, variation, fallbackAttributes = {}) => {
-    if (!form) return;
-
-    const attributes = (variation && variation.attributes) || fallbackAttributes || {};
-    Object.entries(attributes).forEach(([key, value]) => setSelectValue(form, key, value, false));
-
-    const variationInput = form.querySelector('input[name="variation_id"]');
-    if (variationInput) {
-      variationInput.value = variation?.variation_id ? String(variation.variation_id) : '';
-    }
-
-    triggerWoo(form);
-  };
-
   const triggerWoo = (form) => {
     if (!form || !window.jQuery) return;
     const $form = window.jQuery(form);
@@ -199,6 +155,33 @@
     const key = swatch.getAttribute('data-avo-visual-attribute') || '';
     const value = swatch.getAttribute('data-avo-visual-value') || '';
     return key && value ? { [key]: value } : attrsFrom(swatch);
+  };
+
+  const getSizeSelect = (detailWrap, form) => {
+    const block = detailWrap?.querySelector('[data-avo-size-options]');
+    if (!block || !form) return null;
+    const name = normalizeAttributeKey(block.getAttribute('data-avo-size-attribute') || '');
+    return form.querySelector(`select[name="${escapeName(name)}"]`);
+  };
+
+  // Only the colour comes from the swatch: the size is always the visitor's own choice.
+  const applySwatchToForm = (detailWrap, form, swatch) => {
+    if (!form) return;
+    const sizeSelect = getSizeSelect(detailWrap, form);
+    const size = sizeSelect?.value || '';
+    const refreshOptions = () => window.jQuery?.(form).trigger('woocommerce_update_variation_values');
+
+    // WooCommerce drops the colours that do not match the chosen size, so the size steps aside first.
+    if (size) {
+      sizeSelect.value = '';
+      refreshOptions();
+    }
+    Object.entries(visualOnlyAttrs(swatch)).forEach(([key, value]) => setSelectValue(form, key, value, false));
+    if (size) {
+      refreshOptions();
+      setSelectValue(form, sizeSelect.name, size, false);
+    }
+    triggerWoo(form);
   };
 
   const updateUrl = (detailWrap) => {
@@ -259,8 +242,7 @@
     }
     const visualMap = map[slugify(visualValue)] || map[visualValue] || map.all || {};
     const form = detailWrap.querySelector('form.variations_form');
-    const sizeName = normalizeAttributeKey(block.getAttribute('data-avo-size-attribute') || '');
-    const sizeSelect = form?.querySelector(`select[name="${escapeName(sizeName)}"]`);
+    const sizeSelect = getSizeSelect(detailWrap, form);
     const currentSize = sizeSelect ? slugify(sizeSelect.value) : '';
     let keepCurrent = false;
     block.querySelectorAll('[data-avo-size-value]').forEach((button) => {
@@ -282,6 +264,8 @@
   const syncSelectionFromForm = (detailWrap) => {
     const form = detailWrap?.querySelector('form.variations_form');
     if (!form) return;
+    const sizeSelect = getSizeSelect(detailWrap, form);
+    if (sizeSelect) sizeSelect.value = '';
     const params = new URLSearchParams(window.location.search);
     const variationId = Number(params.get('variation_id') || 0);
     const urlAttributes = Array.from(params.entries()).reduce((accumulator, [key, value]) => {
@@ -315,7 +299,7 @@
 
       selectedSwatch.classList.add('is-selected');
       selectedSwatch.setAttribute('aria-pressed', 'true');
-      applyVariationToForm(form, getVariationById(form, selectedSwatch.getAttribute('data-avo-variation-id')), visualOnlyAttrs(selectedSwatch));
+      applySwatchToForm(detailWrap, form, selectedSwatch);
       updateSizes(detailWrap, selectedSwatch.getAttribute('data-avo-visual-value') || 'all');
       updateGalleryThumbs(detailWrap, selectedSwatch.getAttribute('data-avo-visual-value') || '');
       setMainImage(detailWrap, selectedSwatch.getAttribute('data-avo-swatch-image'));
@@ -324,7 +308,7 @@
     }
 
     params.forEach((value, key) => {
-      if (key.startsWith('attribute_')) setSelectValue(form, key, value);
+      if (key.startsWith('attribute_') && key !== sizeSelect?.name) setSelectValue(form, key, value);
     });
     triggerWoo(form);
   };
@@ -357,9 +341,10 @@
     });
     swatch.classList.add('is-selected');
     swatch.setAttribute('aria-pressed', 'true');
-    setMainImage(detailWrap, swatch.getAttribute('data-avo-swatch-image'));
     const form = detailWrap.querySelector('form.variations_form');
-    applyVariationToForm(form, getVariationById(form, swatch.getAttribute('data-avo-variation-id')), visualOnlyAttrs(swatch));
+    applySwatchToForm(detailWrap, form, swatch);
+    // After WooCommerce, which restores its own image while no size is chosen.
+    setMainImage(detailWrap, swatch.getAttribute('data-avo-swatch-image'));
     updateSizes(detailWrap, swatch.getAttribute('data-avo-visual-value') || 'all');
     updateGalleryThumbs(detailWrap, swatch.getAttribute('data-avo-visual-value') || '');
     updateUrl(detailWrap);
@@ -596,7 +581,7 @@
     const selected = detailWrap.querySelector('.avo-product-swatches--detail .avo-product-swatch.is-selected')
       || detailWrap.querySelector('.avo-product-swatches--detail .avo-product-swatch');
     if (selected) {
-      applyVariationToForm(form, getVariationById(form, selected.getAttribute('data-avo-variation-id')), visualOnlyAttrs(selected));
+      applySwatchToForm(detailWrap, form, selected);
       updateSizes(detailWrap, selected.getAttribute('data-avo-visual-value') || 'all');
       updateGalleryThumbs(detailWrap, selected.getAttribute('data-avo-visual-value') || '');
       setMainImage(detailWrap, selected.getAttribute('data-avo-swatch-image'));

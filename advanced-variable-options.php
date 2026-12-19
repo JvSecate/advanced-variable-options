@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Advanced Variable Options
  * Description: Attribute image and video galleries, image swatches, and size availability controls for WooCommerce variable products.
- * Version: 1.0.1
+ * Version: 1.0.2
  * Author: Jv Secate
  * Requires Plugins: woocommerce
  * Text Domain: advanced-variable-options
@@ -34,7 +34,7 @@ require_once __DIR__ . '/includes/variation-cache.php';
 class AVO_Advanced_Variable_Options {
     const META_KEY = '_avo_attribute_galleries';
     const DEFAULTS_META_KEY = '_avo_default_attribute_options';
-    const VERSION = '1.0.1';
+    const VERSION = '1.0.2';
 
     public function __construct() {
         add_action('add_meta_boxes_product', [$this, 'add_product_metabox']);
@@ -1516,6 +1516,8 @@ add_filter('woocommerce_dropdown_variation_attribute_options_args', function ($a
     if ($attribute === '' || empty($args['options']) || !avo_is_size_attribute_key($attribute)) {
         return $args;
     }
+    // A size is never preselected: an empty string stops WooCommerce from applying the product default.
+    $args['selected'] = '';
     $labels = [];
     foreach ((array) $args['options'] as $option) {
         $labels[$option] = taxonomy_exists($attribute) ? avo_variation_label($attribute, $option) : (string) $option;
